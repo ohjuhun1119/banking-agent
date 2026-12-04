@@ -18,3 +18,27 @@ jobs:
       - run: pip install -r requirements-api.txt   # API 모델(OpenAI) 시험이 건너뛰어지지 않게
       - run: python -m pytest -q
       - run: python eval/ci_gate.py  # 모델 · 색인 없이 평가 수치가 README와 같은지 확인
+
+  deploy:   # main에 push되고 시험이 통과했을 때만 서버에 배포한다 (PR에서는 돌지 않음)
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: deploy
+      cancel-in-progress: false   # 배포가 겹치면 기다리고, 진행 중인 배포를 끊지 않는다
+    steps:
+      - uses: actions/checkout@v4
+      - name: 서버에 배포 (scripts/deploy.sh를 SSH로 실행)
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' < scripts/deploy.sh
