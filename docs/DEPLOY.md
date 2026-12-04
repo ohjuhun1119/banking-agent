@@ -147,3 +147,35 @@ docker compose -f compose.yaml -f compose.prod.yaml -f compose.tracing.yaml up -
 보기: 내 컴퓨터에서 `ssh -L 3000:localhost:3000 <서버>`를 열어 두고 `http://localhost:3000`에 로그인한다 (`admin@banking.local`, 비밀번호는 서버 `.env.langfuse`의 `LANGFUSE_ADMIN_PASSWORD`).
 끄기: 위 마지막 명령에서 `-f compose.tracing.yaml`을 빼고 다시 올린다.
 이 뒤로는 배포할 때도 `-f compose.tracing.yaml`을 계속 붙여야 트레이스가 유지된다.
+
+## 자동 배포 (CI/CD, GitHub Actions)
+
+`main`에 push되고 시험(`pytest` · `eval/ci_gate.py`)이 통과하면 `.github/workflows/ci.yml`의 `deploy` 잡이 서버에 SSH로 들어가 `scripts/deploy.sh`를 실행합니다. PR에서는 서버에 닿지 않습니다.
+
+`deploy.sh`가 하는 일: 서버의 현재 커밋을 기억 → `git merge --ff-only origin/main` → `docker compose -f compose.yaml -f compose.prod.yaml -f compose.tracing.yaml up -d --build` → `/health`가 2분 안에 오르는지 확인. **오르지 않으면 직전 커밋으로 되돌려 다시 빌드하고 잡을 실패 처리합니다**(GitHub에서 빨갛게 보임). 서버에만 있는 커밋이 있어 합칠 수 없을 때도 빌드하지 않고 멈춥니다. 스크립트는 CI가 표준입력으로 흘려 넣으므로 서버에 따로 둘 필요가 없습니다.
+
+### 처음 한 번 설정 (직접 해야 하는 부분)
+
+1. **배포 전용 SSH 키 만들기** (내 맥에서, 기존 `oracle_banking` 키를 재사용하지 않습니다)
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/banking_deploy -N "" -C "github-actions-deploy"
+   ssh-copy-id -i ~/.ssh/banking_deploy.pub -o IdentityFile=~/.ssh/oracle_banking ubuntu@<공개 IP>
+   ```
+2. **서버 지문 받아 두기** (접속할 때마다 새로 받지 않고 이 값으로 고정합니다)
+   ```bash
+   ssh-keyscan -t ed25519 <공개 IP>
+   ```
+3. **GitHub 저장소 Settings → Secrets and variables → Actions**에 네 개 등록
+   - `DEPLOY_SSH_KEY`: `~/.ssh/banking_deploy` 파일 내용 전체(개인 키)
+   - `DEPLOY_HOST`: 서버 공개 IP
+   - `DEPLOY_USER`: `ubuntu`
+   - `DEPLOY_KNOWN_HOSTS`: 2번에서 나온 한 줄
+4. **서버 상태 확인**: 서버의 `~/banking-agent`가 깃 저장소이고 `main`을 추적하며, 추적 파일을 직접 고치지 않았는지 확인합니다 (`git status`가 깨끗해야 함. `.env`와 `data/`는 추적 밖이라 그대로 둡니다).
+
+### 막혔을 때
+- 잡이 "헬스체크 실패"로 빨개지면 서버는 이미 이전 버전으로 돌아가 있습니다. 원인은 `docker compose logs api`로 보고 고쳐서 다시 push합니다.
+- 자동 배포를 잠시 멈추려면 `ci.yml`의 `deploy` 잡 `if:` 앞에 `false &&`를 붙이거나 저장소의 Actions 탭에서 워크플로를 비활성화합니다.
+- 수동 배포는 예전처럼 서버에서 `bash scripts/deploy.sh`로도 같은 순서가 실행됩니다.
+
+### 확인 상태
+스크립트의 배포 · 롤백 · 병합 불가 동작은 가짜 docker로 시험(`tests/test_deploy.py`)했고, 롤백 코드와 트레이스 덮개를 빼면 시험이 실패하는 것도 확인했습니다. **실제 서버에서 GitHub Actions로 돌려 본 것은 아직 아닙니다** (Secrets 등록 후 첫 push에서 확인).
