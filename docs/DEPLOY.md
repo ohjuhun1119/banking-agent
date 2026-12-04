@@ -178,4 +178,4 @@ docker compose -f compose.yaml -f compose.prod.yaml -f compose.tracing.yaml up -
 - 수동 배포는 예전처럼 서버에서 `bash scripts/deploy.sh`로도 같은 순서가 실행됩니다.
 
 ### 확인 상태
-스크립트의 배포 · 롤백 · 병합 불가 동작은 가짜 docker로 시험(`tests/test_deploy.py`)했고, 롤백 코드와 트레이스 덮개를 빼면 시험이 실패하는 것도 확인했습니다. **실제 서버에서 GitHub Actions로 돌려 본 것은 아직 아닙니다** (Secrets 등록 후 첫 push에서 확인).
+스크립트의 배포 · 롤백 · 병합 불가 동작은 가짜 docker로 시험(`tests/test_deploy.py`)했고, 롤백 코드와 트레이스 덮개를 빼면 시험이 실패하는 것도 확인했습니다. **실제 서버에서도 확인했습니다** (2026-12-04, main push 한 번으로 시험 → 배포 잡이 모두 성공, 서버 커밋이 새 커밋으로 바뀌고 컨테이너 healthy, 공개 주소 `/health` 200). **롤백은 실서버에서 일부러 실패시켜 본 적이 없고** 가짜 docker 시험으로만 확인했습니다.
