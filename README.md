@@ -69,7 +69,7 @@ flowchart TD
 ## 운영
 
 - **배포**: Docker Compose + Caddy(HTTPS, 요청 속도 제한, 접근 키) → [배포 순서](docs/DEPLOY.md)
-- **자동 배포**: `main` push → 시험 통과 → GitHub Actions가 서버에 SSH로 배포하고 `/health`를 확인, 실패하면 직전 커밋으로 되돌림 ([설정](docs/DEPLOY.md#자동-배포-cicd-github-actions), 실서버 첫 실행은 아직 확인 전)
+- **자동 배포**: `main` push → 시험 통과 → GitHub Actions가 서버에 SSH로 배포하고 `/health`를 확인, 실패하면 직전 커밋으로 되돌림 ([설정](docs/DEPLOY.md#자동-배포-cicd-github-actions), 실서버에서 2026-12-04 첫 자동 배포 성공 확인)
 - **트레이스**: 서버에서는 같은 서버의 Langfuse로만 보내고 개인정보 모양은 가려서 저장합니다. 도구 선택 기록은 `python -m app.traces list --signals`
 - **상담 기록**: 방문자 질문은 개인정보를 가려 서버에 30일 보관합니다. 운영자만 SSH로 봅니다 (`python -m app.history`)
 - **상담원 요청**: 접수 기록은 30일 뒤 지우고, 방문자 화면의 내역은 브라우저에만 저장됩니다 (화면의 "기록 지우기"로 삭제)
