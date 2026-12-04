@@ -74,6 +74,18 @@ flowchart TD
 - **상담원 요청**: 접수 기록은 30일 뒤 지우고, 방문자 화면의 내역은 브라우저에만 저장됩니다 (화면의 "기록 지우기"로 삭제)
 - **비용 관리**: API 모델은 하루 호출 상한(서버 100건)을 넘으면 모델을 부르지 않습니다
 
+## MCP 서버
+
+이자 계산 도구(`calc_interest`)를 MCP 서버(stdio)로도 열어, Claude Code 같은 MCP 클라이언트가 같은 계산기를 쓸 수 있습니다. 계산은 에이전트가 쓰는 함수 그대로이고 [app/mcp_server.py](app/mcp_server.py)는 그 함수를 감싼 얇은 껍데기입니다.
+
+```bash
+pip install -r requirements-mcp.txt
+claude mcp add banking-calc -- $(pwd)/.venv/bin/python -m app.mcp_server
+```
+
+- **확인한 것**: pytest(도구 목록 · 직접 호출과 같은 결과 · 잘못된 입력 · 실제 stdio 호출)와, Claude Code 새 세션에서 모델이 값만 넘기고 서버가 273,304원을 계산해 돌려준 호출 기록(`tool_use` · `tool_result`, 2026-12-04). Claude Desktop은 확인하지 않았습니다.
+- **한계**: 이자 계산만 열었고(약관 검색은 Ollama · 색인이 필요해 제외), 인증 없는 로컬 stdio 전용입니다.
+
 ## 실행
 
 약관 원문 · 청크 · 색인은 이 레포에 없습니다(약관 본문을 올리지 않는 원칙). PDF를 `rag/raw/`에 넣고 직접 만들어야 합니다. 자세한 순서는 [상세 문서](docs/DETAILS.md#실행-방법)에 있습니다.
