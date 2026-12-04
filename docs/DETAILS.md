@@ -360,7 +360,7 @@ Claude Code에 등록: `claude mcp add banking-calc -- <레포 경로>/.venv/bin
 
 - 인자는 모두 선택입니다. 모르는 값은 비우고 부르면 `status: missing_info`로 필요한 값을 알려 주고, 잘못된 입력도 오류가 아니라 `status`(`invalid_input` · `not_early_termination` 등)로 돌아옵니다.
 - 입력 타입은 JSON 스키마용으로 `principal`은 정수, `base_rate`는 숫자, 날짜는 `YYYY-MM-DD` 문자열입니다(에이전트 경로가 받는 `1000만원` 같은 표기는 열지 않음).
-- 시험(`tests/test_mcp_server.py`)은 도구 목록 · 스키마, 직접 호출과 같은 결과, 잘못된 입력, 실제 stdio 프로세스 호출을 확인하고 변형 확인(결과를 바꾸면 실패)도 했습니다. **실제 Claude Desktop · Claude Code에 등록해 써 본 것은 아닙니다.**
+- 시험(`tests/test_mcp_server.py`)은 도구 목록 · 스키마, 직접 호출과 같은 결과, 잘못된 입력, 실제 stdio 프로세스 호출을 확인하고 변형 확인(결과를 바꾸면 실패)도 했습니다. Claude Code에는 등록해 새 세션에서 모델이 도구를 호출하고 서버가 계산한 결과(273,304원)를 돌려받는 것까지 호출 기록으로 확인했습니다(2026-12-04). **Claude Desktop에 등록해 써 본 것은 아닙니다.**
 - 한계: 인증이 없는 로컬 stdio 전용이고 원격(HTTP)으로는 열지 않았습니다. 세전 이자만 계산합니다.
 
 ## 화면
