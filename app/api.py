@@ -8,6 +8,7 @@
 import hmac
 import json
 import os
+import re
 import sys
 import threading
 from urllib.parse import parse_qs
@@ -33,9 +34,11 @@ from search import DEFAULT_MODE, DEFAULT_RERANK, search_terms  # noqa: E402
 from app import chat  # noqa: E402
 from app import tool_calling  # noqa: E402
 from app import graph as agent_graph  # noqa: E402
+from app import accounts  # noqa: E402
 from app import history  # noqa: E402
+from app import usage  # noqa: E402
 from app import traces  # noqa: E402
-from app.login_page import SECURITY_HEADERS, render as render_login  # noqa: E402
+from app.login_page import SECURITY_HEADERS, render as render_login, render_account  # noqa: E402
 from app.tools import interest as interest_tool  # noqa: E402
 from app.tools import interest_cases  # noqa: E402
 
@@ -68,11 +71,51 @@ def _key_ok(given: str, key: str) -> bool:
     return hmac.compare_digest(given.encode(), key.encode())
 
 
+COOKIE_AGE = 60 * 60 * 24 * 7
+_USER_ROUTES = [("GET", re.compile(p)) if m == "GET" else (m, re.compile(p)) for m, p in [
+    ("GET", r"/"), ("POST", r"/chat"), ("DELETE", r"/chat/[^/]+"), ("POST", r"/api/calc"), ("GET", r"/api/chunks/[^/]+"),
+    ("GET", r"/api/me"), ("GET", r"/api/history"), ("DELETE", r"/api/history"), ("POST", r"/logout"), ("GET", r"/static/.*")]]
+_OPEN_PATHS = ("/health", "/login", "/signup")
+
+
+def _user_may(method: str, path: str) -> bool:
+    return any(m == method and rx.fullmatch(path) for m, rx in _USER_ROUTES)        # 허용 목록 밖은 admin만
+
+
+def _client_ip(request) -> str:
+    return request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
+
+
+def _set_session(res, request, token: str):
+    res.set_cookie("sid", token, httponly=True, samesite="strict", max_age=COOKIE_AGE, secure=request.headers.get("x-forwarded-proto") == "https")
+    return res
+
+
+async def _account_gate(request, call_next):
+    """계정 모드: 로그인한 사용자(세션 쿠키)만, 역할별 경로만 통과한다. X-API-Key 헤더는 운영자 점검용으로 남긴다."""
+    path = request.url.path
+    if path not in _OPEN_PATHS:
+        user = accounts.user_for_token(request.cookies.get("sid", ""))
+        key = os.environ.get("API_KEY")
+        if user is None and key and _key_ok(request.headers.get("x-api-key", ""), key):
+            user = {"id": None, "username": "api-key", "role": "admin"}
+        if user is None:
+            if path in ("/", "/debug"):
+                return RedirectResponse("/login", status_code=303)
+            return JSONResponse({"detail": "로그인이 필요합니다"}, status_code=401)
+        if user["role"] != "admin" and not _user_may(request.method, path):
+            return JSONResponse({"detail": "권한이 없습니다"}, status_code=403)
+        request.state.user = user
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def require_api_key(request, call_next):
-    """API_KEY 환경변수가 있으면 /health · /login 말고는 X-API-Key 헤더 또는 로그인으로 받은 쿠키가 같아야 통과한다 (공개 배포용). 없으면 열려 있다 (로컬 개발).
+    """계정 모드(ACCOUNTS_DB)면 _account_gate. 아니면 API_KEY 환경변수가 있을 때 /health · /login 말고는 X-API-Key 헤더 또는 로그인으로 받은 쿠키가 같아야 통과한다 (공개 배포용). 둘 다 없으면 열려 있다 (로컬 개발).
     브라우저는 헤더를 못 보내서 /login이 키를 쿠키로 바꿔 준다. 주소창 키(?api_key=)는 기록에 남아 받지 않는다.
-    shortcut: 키 하나를 모두가 나눠 쓴다 (쿠키 값도 그 키). 사용자별 키 · 폐기가 필요하면 그때 바꾼다."""
+    shortcut: 접근 키 모드에서는 키 하나를 모두가 나눠 쓴다 (쿠키 값도 그 키). 사용자별 구분이 필요하면 계정 모드를 쓴다."""
+    if accounts.enabled():
+        return await _account_gate(request, call_next)
     key = os.environ.get("API_KEY")
     if key and request.url.path not in ("/health", "/login"):
         given = request.headers.get("x-api-key") or request.cookies.get("api_key", "")
@@ -83,8 +126,18 @@ async def require_api_key(request, call_next):
     return await call_next(request)
 
 
+async def _form(request) -> dict:
+    return {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8", "replace")).items()}
+
+
+def _account_page(kind: str, error: str = "", status: int = 200):
+    return HTMLResponse(render_account(kind, error), status_code=status, headers=SECURITY_HEADERS)
+
+
 @app.get("/login")
 def login_page():
+    if accounts.enabled():
+        return _account_page("login")
     if not os.environ.get("API_KEY"):
         return RedirectResponse("/", status_code=303)
     return HTMLResponse(render_login(), headers=SECURITY_HEADERS)
@@ -92,6 +145,15 @@ def login_page():
 
 @app.post("/login")
 async def login(request: Request):
+    if accounts.enabled():
+        f = await _form(request)
+        try:
+            token = accounts.login(f.get("username", ""), f.get("password", ""), _client_ip(request))
+        except accounts.LockedError as e:
+            return _account_page("login", str(e), 429)
+        except accounts.AccountError as e:
+            return _account_page("login", str(e), 401)
+        return _set_session(RedirectResponse("/", status_code=303), request, token)
     key = os.environ.get("API_KEY")
     if not key:
         return RedirectResponse("/", status_code=303)
@@ -99,9 +161,60 @@ async def login(request: Request):
     if not _key_ok(given, key):
         return HTMLResponse(render_login(error=True), status_code=401, headers=SECURITY_HEADERS)
     res = RedirectResponse("/", status_code=303)
-    res.set_cookie("api_key", key, httponly=True, samesite="strict", max_age=60 * 60 * 24 * 7,
+    res.set_cookie("api_key", key, httponly=True, samesite="strict", max_age=COOKIE_AGE,
                    secure=request.headers.get("x-forwarded-proto") == "https")        # Caddy가 HTTPS를 끝내고 넘기면 Secure (로컬 http 개발에서는 붙이지 않는다)
     return res
+
+
+@app.get("/signup")
+def signup_page():
+    return _account_page("signup") if accounts.enabled() else RedirectResponse("/login", status_code=303)
+
+
+@app.post("/signup")
+async def signup(request: Request):
+    if not accounts.enabled():
+        return RedirectResponse("/login", status_code=303)
+    f = await _form(request)
+    try:
+        accounts.signup(f.get("username", ""), f.get("password", ""), f.get("code", ""))
+        token = accounts.login(f["username"], f["password"], _client_ip(request))
+    except accounts.AccountError as e:
+        return _account_page("signup", str(e), 400)
+    return _set_session(RedirectResponse("/", status_code=303), request, token)
+
+
+@app.post("/logout")
+def logout(request: Request):
+    accounts.logout(request.cookies.get("sid", ""))
+    res = RedirectResponse("/login", status_code=303)
+    res.delete_cookie("sid")
+    return res
+
+
+def _user_id(request) -> int | None:
+    return (getattr(request.state, "user", None) or {}).get("id")
+
+
+def _scoped(uid: int | None, session_id: str) -> str:
+    """같은 session_id를 다른 사용자가 써도 대화와 확인된 값이 섞이지 않게 계정 모드에서는 사용자별 접두어를 붙인다."""
+    return f"u{uid}-{session_id}" if uid is not None else session_id
+
+
+@app.get("/api/history")
+def my_history(request: Request):
+    return {"items": history.recent_for(_user_id(request), 50)}
+
+
+@app.delete("/api/history")
+def clear_my_history(request: Request):
+    return {"deleted": history.delete_for(_user_id(request))}
+
+
+@app.get("/api/me")
+def me(request: Request):
+    u = getattr(request.state, "user", None) or {}
+    return {"username": u.get("username"), "role": u.get("role")}
 
 
 def load_chunks() -> list[dict]:
@@ -353,30 +466,35 @@ def chat_payload(res: dict, trace_id: int | None) -> dict:
 
 
 @app.post("/chat")
-def chat_endpoint(req: PublicChatRequest):
+def chat_endpoint(req: PublicChatRequest, request: Request):
     """한 질문에 답한다. 같은 session_id로 보내면 앞 대화와 확인된 값을 이어 받는다. 모델을 쓸 수 없으면 503(error에 이유)."""
     question = req.question.strip()
     if not question:
         raise HTTPException(status_code=422, detail="question이 비어 있습니다")
+    uid = _user_id(request)
+    token = usage.current_user.set(uid)                      # 이 요청의 모델 호출을 이 사용자 몫으로 센다
     try:
-        res = get_agent().ask(question, req.session_id, req.today)
+        res = get_agent().ask(question, _scoped(uid, req.session_id), req.today)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"today가 올바른 날짜가 아닙니다: {e}")
+    finally:
+        usage.current_user.reset(token)
     body = chat_payload(res, traces.record(res, question))
+    body["session_id"] = req.session_id                      # 화면에는 보낸 그대로 돌려준다 (서버 안의 사용자별 접두어는 숨긴다)
     try:
-        history.record(req.session_id, question, res.get("answer") or "", res.get("stop_reason"), res.get("ms"))
+        history.record(req.session_id, question, res.get("answer") or "", res.get("stop_reason"), res.get("ms"), user_id=uid)
     except Exception:                                        # 기록이 안 돼도 답은 돌려준다
         pass
     return JSONResponse(body, status_code=503 if res["error"] else 200)
 
 
 @app.delete("/chat/{session_id}")
-def chat_reset(session_id: str):
+def chat_reset(session_id: str, request: Request):
     """그 세션의 대화와 확인된 값을 지운다."""
     import re
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", session_id):
         raise HTTPException(status_code=422, detail="session_id는 영문 · 숫자 · - · _ 64자까지입니다")
-    get_agent().reset(session_id)
+    get_agent().reset(_scoped(_user_id(request), session_id))
     return {"session_id": session_id, "reset": True}
 
 

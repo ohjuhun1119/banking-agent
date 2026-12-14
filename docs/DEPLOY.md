@@ -179,3 +179,18 @@ docker compose -f compose.yaml -f compose.prod.yaml -f compose.tracing.yaml up -
 
 ### 확인 상태
 스크립트의 배포 · 롤백 · 병합 불가 동작은 가짜 docker로 시험(`tests/test_deploy.py`)했고, 롤백 코드와 트레이스 덮개를 빼면 시험이 실패하는 것도 확인했습니다. **실제 서버에서도 확인했습니다** (2026-12-04, main push 한 번으로 시험 → 배포 잡이 모두 성공, 서버 커밋이 새 커밋으로 바뀌고 컨테이너 healthy, 공개 주소 `/health` 200). **롤백도 실서버에서 확인했습니다** (2026-12-07): 서버를 한 커밋 뒤(`7c71df6`)로 돌리고 `HEALTH_URL`을 틀린 주소로 둔 채 CI와 같은 방식(`bash -s < scripts/deploy.sh`)으로 두 번 실행했더니, 두 번 모두 `배포: 7c71df6 -> 654e1e5` → 빌드 → `헬스체크 실패: 7c71df6로 되돌립니다` → 다시 빌드, 종료 코드 1이었고 서버 커밋은 `7c71df6`, 컨테이너 healthy, 공개 `/health` 200이었습니다. 이후 정상 배포로 최신(`654e1e5`)을 복구했습니다. 한계: 깨진 코드를 올린 것이 아니라 틀린 헬스체크 주소로 실패를 흉내 냈고, GitHub Actions에서 실패 잡이 빨갛게 뜨는 화면은 보지 못했습니다.
+
+
+## 계정 모드 켜기
+
+기본은 꺼져 있다(접근 키 방식 그대로). 코드를 배포해도 서버 `.env`에 `ACCOUNTS_DB`가 없으면 동작이 바뀌지 않는다.
+
+1. 서버 `.env`에 추가: `ACCOUNTS_DB=/app/data/accounts.sqlite3` (이력을 서버에 쌓으므로 `CHAT_LOG_DB`도 있어야 한다). 사용자별 호출 상한은 `USER_DAILY_CALL_LIMIT`(기본 30, 0이면 없음).
+2. 다시 올린 뒤 운영자를 만든다 (비밀번호는 입력창에서 받고 화면에 남지 않는다):
+   `docker compose -f compose.yaml -f compose.prod.yaml -f compose.tracing.yaml exec api python -m app.users create-admin <아이디>`
+3. 초대 코드를 발급해 사용자에게 준다 (한 번만, 기본 7일): `... exec api python -m app.users invite --days 7`
+4. 정지 · 비밀번호 재설정 · 목록: `... python -m app.users disable|set-password <아이디>` / `list`
+
+되돌리기: `.env`에서 `ACCOUNTS_DB`를 빼고 다시 올리면 접근 키 방식으로 돌아간다. 계정 DB 파일은 그대로 남는다.
+
+확인 상태: 시험(pytest)과 로컬 브라우저(가입 → 로그인 → 개발용 경로 403 → 로그아웃)로 확인했다. **실서버에서는 켜 보지 않았다.** `X-API-Key` 헤더는 계정 모드에서도 운영자 점검용으로 남는다.

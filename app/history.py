@@ -2,7 +2,7 @@
 
 CHAT_LOG_DAYS(기본 30일)가 지난 줄은 다음 기록 때 지운다. 화면에는 노출하지 않고 서버에서만 본다:
   docker compose -f compose.yaml -f compose.prod.yaml exec api python -m app.history [개수]
-shortcut: 사용자 구분 없이 세션 ID로만 묶는다, 사용자별 조회가 필요해지면 로그인 구분부터 만든다.
+계정 모드에서는 줄마다 user_id가 붙고, 사용자는 자기 줄만 본다 (recent_for). 접근 키 모드에서는 user_id 없이 세션 ID로만 묶는다.
 """
 from __future__ import annotations
 
@@ -41,10 +41,12 @@ def _connect(path: Path) -> sqlite3.Connection:
     con = sqlite3.connect(path, timeout=30)
     con.execute("create table if not exists log(id integer primary key, at text not null, session_id text not null, question text not null, "
                 "answer text not null, stop_reason text, ms integer)")
+    if "user_id" not in [r[1] for r in con.execute("pragma table_info(log)")]:           # 계정 도입 전에 만든 DB는 컬럼만 더해 이어 쓴다
+        con.execute("alter table log add column user_id integer")
     return con
 
 
-def record(session_id: str, question: str, answer: str, stop_reason: str | None, ms: int | None) -> bool:
+def record(session_id: str, question: str, answer: str, stop_reason: str | None, ms: int | None, user_id: int | None = None) -> bool:
     """한 번의 질문과 답을 남긴다. 기록이 꺼져 있으면 False."""
     path = _path()
     if path is None:
@@ -53,8 +55,8 @@ def record(session_id: str, question: str, answer: str, stop_reason: str | None,
     now = dt.datetime.now(dt.timezone.utc)
     with closing(_connect(path)) as con, con:
         con.execute("delete from log where at < ?", ((now - dt.timedelta(days=keep)).isoformat(timespec="seconds"),))
-        con.execute("insert into log(at, session_id, question, answer, stop_reason, ms) values (?, ?, ?, ?, ?, ?)",
-                    (now.isoformat(timespec="seconds"), session_id, mask(question), mask(answer or ""), stop_reason, ms))
+        con.execute("insert into log(at, session_id, question, answer, stop_reason, ms, user_id) values (?, ?, ?, ?, ?, ?, ?)",
+                    (now.isoformat(timespec="seconds"), session_id, mask(question), mask(answer or ""), stop_reason, ms, user_id))
     return True
 
 
@@ -65,6 +67,24 @@ def recent(limit: int = 50) -> list[dict]:
     with closing(_connect(path)) as con:
         con.row_factory = sqlite3.Row
         return [dict(r) for r in con.execute("select at, session_id, question, answer, stop_reason, ms from log order by id desc limit ?", (limit,))]
+
+
+def recent_for(user_id: int, limit: int = 50) -> list[dict]:
+    """그 사용자의 이력만. 사용자 없이 남은 옛 줄(user_id 없음)은 누구에게도 돌려주지 않는다."""
+    path = _path()
+    if path is None or not path.exists() or user_id is None:
+        return []
+    with closing(_connect(path)) as con:
+        con.row_factory = sqlite3.Row
+        return [dict(r) for r in con.execute("select at, question, answer from log where user_id = ? order by id desc limit ?", (user_id, limit))]
+
+
+def delete_for(user_id: int) -> int:
+    path = _path()
+    if path is None or not path.exists() or user_id is None:
+        return 0
+    with closing(_connect(path)) as con, con:
+        return con.execute("delete from log where user_id = ?", (user_id,)).rowcount
 
 
 def report(rows: list[dict]) -> str:
