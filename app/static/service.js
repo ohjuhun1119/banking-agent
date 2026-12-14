@@ -108,7 +108,9 @@
   function saveHistory(list) {
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 20))); } catch (e) { /* 저장소를 못 쓰면 이번 기록만 건너뛴다 */ }
   }
+  var serverHistory = false;        // 로그인(계정 모드)이면 이력은 서버가 사용자별로 보관한다 (/api/history)
   function remember(q, a) {
+    if (serverHistory) return;
     var sid = sessionId();
     var list = loadHistory();
     var conv = list.filter(function (c) { return c.id === sid; })[0];
@@ -116,7 +118,27 @@
     conv.items = conv.items.concat([{ q: q, a: a }]).slice(-50);
     saveHistory(list);
   }
+  function renderServerHistory() {
+    var box = $("history-list");
+    box.textContent = "";
+    call("/api/history", { method: "GET" }).then(function (res) {
+      var items = (res && res.data && res.data.items) || [];
+      if (!items.length) { box.appendChild(el("p", "help", "지난 문의가 없어요.")); return; }
+      items.forEach(function (it) {
+        var d = el("details");
+        var when = new Date(it.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        var q = String(it.question);
+        d.appendChild(el("summary", "", when + " · " + (q.length > 24 ? q.slice(0, 24) + "…" : q)));
+        d.appendChild(el("p", "q", q));
+        var a = el("div", "a");
+        rich(a, it.answer);
+        d.appendChild(a);
+        box.appendChild(d);
+      });
+    });
+  }
   function renderHistory() {
+    if (serverHistory) { renderServerHistory(); return; }
     var box = $("history-list");
     box.textContent = "";
     var past = loadHistory().filter(function (c) { return c.items && c.items.length; });
@@ -136,6 +158,7 @@
     });
   }
   $("history-clear").addEventListener("click", function () {
+    if (serverHistory) { call("/api/history", { method: "DELETE" }).then(renderHistory); return; }
     try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* 지울 게 없다 */ }
     renderHistory();
   });
@@ -351,5 +374,16 @@
       handoffConfirm.hidden = true;
       handoffStart.hidden = false;
     });
+  });
+
+  // 계정 모드: 로그인한 아이디와 로그아웃을 보여 주고, 이력은 서버 것을 쓴다 (접근 키 모드에서는 username이 비어 있어 그대로 둔다)
+  call("/api/me", { method: "GET" }).then(function (res) {
+    var name = res && res.data && res.data.username;
+    if (!name) return;
+    serverHistory = true;
+    $("who-name").textContent = name;
+    $("who").hidden = false;
+    var help = document.querySelector("#panel-history .help");
+    if (help) help.textContent = "지난 문의는 내 계정에 30일 동안 저장돼요. 다른 사람은 볼 수 없어요.";
   });
 })();

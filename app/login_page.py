@@ -54,3 +54,43 @@ def render(error: bool = False) -> str:
 </body>
 </html>
 """
+
+
+def render_account(kind: str = "login", error: str = "") -> str:
+    """계정 로그인 / 가입 화면 (ACCOUNTS_DB를 켰을 때). 오류 문구는 서버가 정한 고정 문구만 받는다."""
+    from html import escape
+    signup = kind == "signup"
+    err = f'<p class="err" role="alert">{escape(error)}</p>' if error else ""
+    fields = ('<label for="username">아이디</label><input id="username" name="username" autocomplete="username" autofocus required>'
+              + ('<p class="hint">영문 소문자 · 숫자 · _ 로 3~32자</p>' if signup else '') +
+              '<label for="password" style="margin-top:20px">비밀번호</label>'
+              f'<input id="password" name="password" type="password" autocomplete="{"new-password" if signup else "current-password"}" required>')
+    if signup:
+        fields += ('<p class="hint">8자 이상</p><label for="code" style="margin-top:20px">초대 코드</label>'
+                   '<input id="code" name="code" autocomplete="off" required><p class="hint">담당자에게 받은 초대 코드를 입력하세요.</p>')
+    title, button, action = ("가입해 주세요", "가입하기", "/signup") if signup else ("로그인해 주세요", "로그인", "/login")
+    other = '<a href="/login">이미 계정이 있어요</a>' if signup else '<a href="/signup">초대 코드로 가입</a>'
+    return f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정기예금 상담</title>
+<style>{_STYLE}a{{color:#1f4e9c;font-size:14px}}.other{{margin-top:20px;text-align:center}}</style>
+</head>
+<body>
+<main>
+<div class="brand">정기예금 상담</div>
+<h1>{title}</h1>
+<p class="lead">약관 확인과 중도해지 이자 계산을 안내해 드려요.</p>
+<form method="post" action="{action}">
+{fields}
+{err}
+<button type="submit">{button}</button>
+</form>
+<p class="other">{other}</p>
+<footer>실제 금융 상담이 아니며 참고용입니다.<br>실제 이자는 은행의 해지예상조회로 확인해 주세요.</footer>
+</main>
+</body>
+</html>
+"""

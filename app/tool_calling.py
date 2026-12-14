@@ -161,6 +161,14 @@ def _count_call(messages):
         limit = usage.daily_limit()
     except ValueError as e:
         raise ToolCallingError(str(e)) from None
+    uid = usage.current_user.get()
+    if uid is not None:
+        try:
+            ulimit = usage.user_limit()
+        except ValueError as e:
+            raise ToolCallingError(str(e)) from None
+        if ulimit is not None and not usage.reserve_user(uid, ulimit):
+            raise BudgetExceeded(f"오늘 이용 한도({ulimit}회)에 도달했어요. 내일 다시 이용해 주세요.")
     if limit is not None and not usage.reserve(limit)[0]:
         raise BudgetExceeded(f"오늘 모델 사용 한도({limit}회)에 도달했어요. 내일 다시 이용해 주세요.")
     return messages
