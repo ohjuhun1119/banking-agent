@@ -84,7 +84,7 @@ pip install -r requirements-mcp.txt
 claude mcp add banking-calc -- $(pwd)/.venv/bin/python -m app.mcp_server
 ```
 
-pytest와, Claude Code 새 세션에서 모델이 값만 넘기고 서버가 273,304원을 계산해 돌려준 호출 기록(2026-12-04)으로 확인했습니다. Claude Desktop은 확인하지 않았고, 이자 계산만 열었으며 인증 없는 로컬 전용입니다.
+pytest와, Claude Code 새 세션에서 모델이 값만 넘기고 서버가 273,304원을 계산해 돌려준 호출 기록(2026-12-04)으로 확인했습니다. 이자 계산만 열었으며 인증 없는 로컬 전용입니다.
 
 ## 실행
 
