@@ -28,8 +28,8 @@ from eval.evaluate import grade, retrieval_metrics, summarize  # noqa: E402
 
 QUESTIONS = ROOT / "eval" / "questions.jsonl"
 ANSWER_CHARS = 300
-RES_KEYS = ("answer", "error", "stop_reason", "tool_calls", "model_calls", "notes_stripped", "rejected_replies", "ms", "trace", "evidence", "evidence_text")
-HEADERS = ("n", "행동", "clean", "도구", "도구(모델만)", "계산값", "인자", "근거", "정답청크", "사실", "근거없음", "강제", "p50ms", "p90ms", "모델호출")
+RES_KEYS = ("answer", "error", "stop_reason", "tool_calls", "model_calls", "notes_stripped", "rejected_replies", "ms", "trace", "evidence", "evidence_text", "llm")
+HEADERS = ("n", "행동", "clean", "도구", "도구(모델만)", "계산값", "인자", "근거", "정답청크", "사실", "근거없음", "강제", "p50ms", "p90ms", "모델호출", "tps", "첫글자ms", "입력토큰", "출력토큰")
 
 
 def load(path=None) -> list[dict]:
@@ -98,7 +98,8 @@ def table_rows(summary: dict) -> list[list[str]]:
         rows.append([name, str(b["n"]), fmt_ratio(b, "behavior_ok"), fmt_ratio(b, "clean"), fmt_ratio(b, "tools_ok"), fmt_ratio(b, "tools_model_only"), fmt_ratio(b, "calc_value_ok"),
                      fmt_ratio(b, "args_ok"), fmt_ratio(b, "evidence_ok"), fmt_ratio(b, "gold_chunk_in_evidence"), fmt_ratio(b, "facts_ok"), fmt_ratio(b, "unsupported"), fmt_ratio(b, "forced"),
                      "-" if b["ms_p50"] is None else str(round(b["ms_p50"])), "-" if b["ms_p90"] is None else str(round(b["ms_p90"])),
-                     "-" if b["model_calls_avg"] is None else str(b["model_calls_avg"])])
+                     "-" if b["model_calls_avg"] is None else str(b["model_calls_avg"]),
+                     *("-" if b["llm"][k] is None else str(b["llm"][k]) for k in ("tps_p50", "ttft_p50_ms", "input_tokens_avg", "output_tokens_avg"))])
     return rows
 
 
@@ -112,8 +113,11 @@ def format_summary(summary: dict, markdown: bool = False) -> str:
         lines = ["  ".join(h.ljust(w[i]) for i, h in enumerate(head))] + ["  ".join(c.ljust(w[i]) for i, c in enumerate(r)) for r in rows]
     flags = summary["overall"]["flags"]
     lines.append("")
+    done = summary["overall"].get("behavior_ok")
+    if done:
+        lines.append(f"작업 완료율: {done['hit'] / done['n']:.1%} ({done['hit']}/{done['n']}, 기대한 행동을 한 문항)")
     lines.append("표시(flags): " + (", ".join(f"{k} {v}" for k, v in flags.items()) if flags else "없음") + f"   |   코드가 잘라 낸 내부 메모 문장: {summary['overall'].get('notes_stripped', 0)}건   |   점검에 걸려 버려진 답: {summary['overall'].get('rejected', 0)}건 (근거 없는 퍼센트 · 기간 · 횟수 {summary['overall'].get('terms_rejected', 0)}건)")
-    lines.append("용어: 사실=답변의 핵심 사실(금리표 수치 등)이 맞음(기준이 있는 문항만), 행동=기대한 행동, clean=행동이 맞고 표시(flags)가 하나도 없음, 도구(모델만)=코드의 강제 호출 없이 모델이 스스로 고름, 강제=코드가 대신 부른 문항, 근거없음=근거 없는 답변 표시가 있는 문항")
+    lines.append("용어: 사실=답변의 핵심 사실(금리표 수치 등)이 맞음(기준이 있는 문항만), 행동=기대한 행동, clean=행동이 맞고 표시(flags)가 하나도 없음, 도구(모델만)=코드의 강제 호출 없이 모델이 스스로 고름, 강제=코드가 대신 부른 문항, 근거없음=근거 없는 답변 표시가 있는 문항, tps=모델 호출별 생성 속도의 중앙값(tok/s), 첫글자ms=모델 호출별 중앙값, 입력 · 출력토큰=모델을 부른 질문 하나의 평균 (-는 잰 값 없음)")
     return "\n".join(lines)
 
 

@@ -60,6 +60,7 @@ def test_the_script_uses_the_existing_endpoints_and_the_session_is_per_tab():
 
 def test_the_screen_is_undecorated_and_self_contained():
     css, page, js = (p.read_text(encoding="utf-8") for p in (CSS, PAGE, JS))
+    css = re.sub(r"(?m)^(\.spinner\{|@keyframes spin\{|@media \(prefers-reduced-motion:reduce\)\{\.spinner).*$", "", css)      # 답을 기다리는 동그라미만 예외
     assert not re.search(r"gradient|box-shadow|text-shadow|animation|transition|backdrop|filter|@import|url\(", css)
     assert not re.search(r"https?://|<img|<svg|@import", page + js)
     assert not re.search("[\U0001F300-\U0001FAFF☀-➿]", css + page + js)                           # 이모지 없음
@@ -99,9 +100,11 @@ def test_tapping_a_suggestion_sends_it_and_a_new_conversation_brings_the_buttons
     assert "faq.remove()" in js and "messages.appendChild(faq)" in js                      # 첫 질문 뒤에는 사라지고 '새 대화'에서 돌아온다
 
 
-def test_the_wait_message_counts_the_elapsed_seconds_without_animation():
-    js = JS.read_text(encoding="utf-8")
+def test_the_wait_message_shows_a_spinner_the_current_work_and_the_elapsed_seconds():
+    js, css = JS.read_text(encoding="utf-8"), CSS.read_text(encoding="utf-8")
     assert "setInterval" in js and "clearInterval" in js and "초)" in js
+    assert '"/chat/stream"' in js and "onEvent(m[1], data)" in js and 'el("span", "spinner")' in js
+    assert "prefers-reduced-motion:reduce" in css                                             # 움직임을 줄인 사용자에게는 돌지 않는다
 
 
 # ---------- 메뉴 4개: 메인(서비스 소개) · 상담 문의 · 이자 계산 · 상담원 연결 ----------

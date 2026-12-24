@@ -42,12 +42,13 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import tool_calling as tc  # noqa: E402
+from app import progress, tool_calling as tc  # noqa: E402
 from app.answer_check import (claims_handoff_done, foreign_script, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
 from app.elapsed_period import lookup_args  # noqa: E402
 from app.grounding import FIELD_LABELS, describe_dropped, ground_calc_args  # noqa: E402
+from app.llm_metrics import measured_invoke  # noqa: E402
 from app.slots import fill_missing_from_text  # noqa: E402
 from app.scope import awaiting_reply, in_conversation, off_topic, reply_off_topic  # noqa: E402
 from app.tracing import langfuse_config  # noqa: E402
@@ -426,9 +427,39 @@ def forced_lookup_message(state: dict) -> AIMessage | None:
     return AIMessage(content="", tool_calls=calls, additional_kwargs={"forced_lookup": True})
 
 
+DRAFT_LAG = 80            # 쓰는 중인 글은 이만큼(글자) 늦게 보낸다: 지시문 노출은 60자가 모여야 알 수 있고, '999 만원' · '2023년 1월 1일'도 뒤를 봐야 틀린 줄 안다
+
+
+def draft_writer(state: dict, scope_gate: bool = True):
+    """모델이 쓰고 있는 답을 화면으로 보내는 함수. 듣는 화면이 없으면 None.
+    그때까지의 글 전체를 최종 답과 같은 기준으로 점검하고, 통과하면 끝의 DRAFT_LAG 글자를 뺀 데까지 보낸다. 걸리면 보내지 않는다 (뒤이어 온 글로 문제가 풀리면 이어서 보낸다).
+    코드가 도구를 먼저 불러 버릴 답도 보내지 않는다. 최종 점검은 답이 끝난 뒤 그대로 다시 한다."""
+    if progress.listener.get() is None:
+        return None
+    sent = checked = 0
+
+    def write(text: str) -> None:
+        nonlocal sent, checked
+        ready = text[:len(text) - len(re.search(r"\S*\Z", text).group())]      # 쓰는 중인 낱말은 아직 보지 않는다 ('3,4'까지 온 '3,410원')
+        if len(ready) == checked:
+            return
+        checked = len(ready)
+        early = ready[:max(checked - DRAFT_LAG, 0)]
+        end = len(early) - len(re.search(r"\S*\Z", early).group())
+        if end <= sent:
+            return
+        ai = AIMessage(content=ready)
+        if (check_reply(ai, state)[0] or sanitize_reply(ai, state)[1] or forced_tool(ai, state) or tool_error_unreported(ai, state)
+                or (scope_gate and _answer_off_topic(ready, state))):
+            return
+        progress.write(ready[sent:end])
+        sent = end
+    return write
+
+
 def make_agent_node(get_model, scope_gate: bool = True):
     def agent(state: dict) -> dict:
-        calls, stripped, rejected = 0, 0, []
+        calls, stripped, rejected, llm = 0, 0, [], list(state.get("llm") or [])
         asked = verbatim_question(state) or verbatim_lookup(state)
         if asked is not None:                                 # 코드가 먼저 부른 계산이 값을 되묻거나 구간 조회가 구간을 찾았다: 도구의 문장 그대로, 모델 호출 없음
             return {"messages": [AIMessage(content=asked)], "model_calls": state.get("model_calls", 0)}
@@ -437,20 +468,24 @@ def make_agent_node(get_model, scope_gate: bool = True):
             return {"messages": [first], "model_calls": state.get("model_calls", 0)}
         try:
             msgs = prompt_messages(state)
+            progress.report("write" if _turn_tool_results(state) else "read")
             model = get_model()
-            ai, calls = model.invoke(msgs), 1
+            (ai, spent), calls = measured_invoke(model, msgs, draft_writer(state, scope_gate)), 1
+            llm.append(spent)
             ai, stripped = sanitize_reply(ai, state)          # 내부 메모를 읽어 준 문장은 먼저 잘라 낸다 (점검 · 재시도 전에)
             problem, detail = check_reply(ai, state)
             if scope_gate and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
                 # 답에 예금 안내 낱말이 하나도 없다: 입력 규칙을 우회한 딴소리는 다시 시키지 않고 바로 고정 문구로 (검색을 강제로 부르지도 않는다: 근거 카드가 붙으면 안 된다)
                 problem = "off_topic"
                 rejected.append(_rejected_record(problem, detail, ai))
-                return {"messages": [AIMessage(content=OFF_TOPIC_TEXT)], "stop_reason": "out_of_scope", "model_calls": state.get("model_calls", 0) + calls,
+                return {"messages": [AIMessage(content=OFF_TOPIC_TEXT)], "stop_reason": "out_of_scope", "llm": llm, "model_calls": state.get("model_calls", 0) + calls,
                         "rejected_replies": list(state.get("rejected_replies") or []) + rejected}
             if problem:                                       # 한 번만 다시 시키고, 그래도 문제면 고정 문구로 바꾼다
                 rejected.append(_rejected_record(problem, detail, ai))      # 버려질 답의 원래 글을 남긴다 (진단용: X014가 왜 점검에 걸렸는지 알 수 없었다)
                 note = RETRY_NOTES[problem].format(values=detail)
-                ai, calls = model.invoke(msgs + [SystemMessage(content=note)]), 2
+                progress.report("rewrite")
+                (ai, spent), calls = measured_invoke(model, msgs + [SystemMessage(content=note)], draft_writer(state, scope_gate)), 2
+                llm.append(spent)
                 ai, again = sanitize_reply(ai, state)
                 stripped += again
                 second, second_detail = check_reply(ai, state)
@@ -458,7 +493,7 @@ def make_agent_node(get_model, scope_gate: bool = True):
                     second = "off_topic"                      # 다시 시킨 답이 딴소리가 됐다
                 if second == "off_topic":
                     rejected.append(_rejected_record(second, second_detail, ai))
-                    return {"messages": [AIMessage(content=OFF_TOPIC_TEXT)], "stop_reason": "out_of_scope", "model_calls": state.get("model_calls", 0) + calls,
+                    return {"messages": [AIMessage(content=OFF_TOPIC_TEXT)], "stop_reason": "out_of_scope", "llm": llm, "model_calls": state.get("model_calls", 0) + calls,
                             "notes_stripped": state.get("notes_stripped", 0) + stripped, "rejected_replies": list(state.get("rejected_replies") or []) + rejected}
                 if second:
                     rejected.append(_rejected_record(second, second_detail, ai))
@@ -471,10 +506,10 @@ def make_agent_node(get_model, scope_gate: bool = True):
             elif kind == "search":
                 ai = forced_search_message(state)
         except Exception as e:                                # Ollama 꺼짐, 모델 없음 등
-            return _rollback(state, str(e) if isinstance(e, tc.BudgetExceeded) else f"모델 호출 실패 ({tc.active_model_name()}): {e}. {tc.model_failure_hint()}")
+            return {**_rollback(state, str(e) if isinstance(e, tc.BudgetExceeded) else f"모델 호출 실패 ({tc.active_model_name()}): {e}. {tc.model_failure_hint()}"), "llm": llm}
         if not getattr(ai, "tool_calls", None) and not str(ai.content).strip():
             ai = AIMessage(content=EMPTY_TEXT)                # 도구도 답도 없는 빈 응답
-        return {"messages": [ai], "model_calls": state.get("model_calls", 0) + calls, "notes_stripped": state.get("notes_stripped", 0) + stripped,
+        return {"messages": [ai], "llm": llm, "model_calls": state.get("model_calls", 0) + calls, "notes_stripped": state.get("notes_stripped", 0) + stripped,
                 "rejected_replies": list(state.get("rejected_replies") or []) + rejected}      # 한 질문 안에서 노드가 여러 번 실행돼도 앞의 기록을 잃지 않는다
     return agent
 
@@ -494,6 +529,7 @@ def handoff_node(state: dict) -> dict:
     """상담 요청 저장: 질문과 확인된 값을 SQLite에 저장하고, 저장에 성공했을 때만 접수번호를 말한다. 문장은 코드가 만든다 (모델 호출 0회)."""
     humans = [str(m.content) for m in state["messages"] if isinstance(m, HumanMessage)]
     useful = [t for t in humans if not (handoff_request(t) and len(t) <= 20) and not is_affirmative(t)] or humans[-1:]    # '상담원 연결해줘' · '네'만으로는 요약이 안 된다
+    progress.report(tc.HANDOFF_NAME)
     result = hf.request_handoff(useful, describe_confirmed(state.get("confirmed")), state.get("session_id") or "")
     trace = list(state.get("trace") or []) + [{"name": tc.HANDOFF_NAME, "args": {}, "status": result["status"], "ms": 0, "retried": False, "duplicate": False,
                                               "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "handoff"}]
@@ -538,6 +574,7 @@ def make_tools_node(search_fn, timeout):
                     run_args, dropped = ground_calc_args({k: v for k, v in args.items() if k in tc.CALC_ARGS}, said, _today(state), confirmed)
                     run_args, filled = fill_missing_from_text(run_args, said, _today(state))
                     final_args[call.get("id")] = run_args
+                progress.report(name)
                 result, retried = run_guarded(name, run_args, timeout, search_fn)
                 notes = []
                 if dropped:                                   # 값은 말하지 않는다: 모델이 지어낸 값을 따라 말하지 않게 칸 이름만 알린다
@@ -655,12 +692,12 @@ class Agent:
         t0 = time.perf_counter()
         # confirmed와 messages는 일부러 넣지 않는다: 체크포인터에 저장된 세션 값이 이어진다
         final = self.graph.invoke({"messages": [HumanMessage(question)], "today": today, "tool_calls": 0, "model_calls": 0,
-                                   "trace": [], "stop_reason": None, "error": None, "evidence": [], "session_id": session_id, "notes_stripped": 0, "rejected_replies": []}, cfg)
+                                   "trace": [], "stop_reason": None, "error": None, "evidence": [], "session_id": session_id, "notes_stripped": 0, "rejected_replies": [], "llm": []}, cfg)
         last = final["messages"][-1] if final.get("messages") else None
         answer = None if final.get("error") else (last.content if isinstance(last, AIMessage) and not last.tool_calls else None)
         confirmed = final.get("confirmed") or {}
         return {"answer": answer, "error": final.get("error"), "stop_reason": final.get("stop_reason"),
-                "tool_calls": final.get("tool_calls", 0), "model_calls": final.get("model_calls", 0), "notes_stripped": final.get("notes_stripped", 0), "rejected_replies": final.get("rejected_replies") or [], "trace": final.get("trace", []),
+                "tool_calls": final.get("tool_calls", 0), "model_calls": final.get("model_calls", 0), "notes_stripped": final.get("notes_stripped", 0), "rejected_replies": final.get("rejected_replies") or [], "trace": final.get("trace", []), "llm": final.get("llm") or [],
                 "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
                 "evidence": [] if final.get("error") else final.get("evidence") or [],
                 "evidence_text": "" if final.get("error") else format_evidence(final.get("evidence") or []),

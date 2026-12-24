@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 
 from app.answer_check import (READ_VALUES_RE, claims_handoff_done, foreign_script, leaks_internal_note, not_found_claim, phone_numbers,  # noqa: E402
                               promises_after_tax, tool_syntax, ungrounded_values)
+from app.llm_metrics import summarize as llm_summary  # noqa: E402
 from app.graph import EMPTY_TEXT, LIMIT_TEXT, TOOL_ERROR_TEXT, UNSAFE_TEXT  # noqa: E402
 from app.tool_calling import CALC_ARGS, CODE_ONLY_TOOLS  # noqa: E402
 from eval.heldout_run import LABELS, asked_user, asks_for  # noqa: E402
@@ -221,6 +222,7 @@ def summarize(rows: list[dict]) -> dict:
         out["ms_p50"], out["ms_p90"] = percentile(ms, 50), percentile(ms, 90)
         calls = [g["model_calls"] for g in grades if g["model_calls"] is not None]
         out["model_calls_avg"] = round(sum(calls) / len(calls), 2) if calls else None
+        out["llm"] = llm_summary([(r.get("res") or {}).get("llm") or [] for r in sub])
         return out
     by_cat: dict[str, list[dict]] = defaultdict(list)
     for r in rows:
