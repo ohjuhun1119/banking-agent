@@ -154,13 +154,9 @@ def _plain_text(msg):
     return msg
 
 
-def _count_call(messages):
-    """API 모델을 부르기 직전에 하루 호출 수를 센다. 상한을 넘으면 부르지 않고 BudgetExceeded를 낸다."""
+def _count_user(messages):
+    """누가 부르는지 알면 그 사용자의 하루 호출 수를 센다 (어느 모델이 답하든 한 번). 상한을 넘으면 부르지 않고 BudgetExceeded를 낸다."""
     from app import usage
-    try:
-        limit = usage.daily_limit()
-    except ValueError as e:
-        raise ToolCallingError(str(e)) from None
     uid = usage.current_user.get()
     if uid is not None:
         try:
@@ -169,6 +165,16 @@ def _count_call(messages):
             raise ToolCallingError(str(e)) from None
         if ulimit is not None and not usage.reserve_user(uid, ulimit):
             raise BudgetExceeded(f"오늘 이용 한도({ulimit}회)에 도달했어요. 내일 다시 이용해 주세요.")
+    return messages
+
+
+def _count_call(messages):
+    """돈이 나가는 API 모델을 부르기 직전에 하루 호출 수를 센다. 상한을 넘으면 부르지 않고 BudgetExceeded를 낸다."""
+    from app import usage
+    try:
+        limit = usage.daily_limit()
+    except ValueError as e:
+        raise ToolCallingError(str(e)) from None
     if limit is not None and not usage.reserve(limit)[0]:
         raise BudgetExceeded(f"오늘 모델 사용 한도({limit}회)에 도달했어요. 내일 다시 이용해 주세요.")
     return messages
@@ -210,7 +216,10 @@ def get_model(variant: str = DEFAULT_VARIANT, extra_tools=()):
         if os.environ.get("LLM_STREAMING") != "0":            # 기본은 켬. 스트리밍을 받지 않는 모델(400 오류)이면 기존 방식으로 다시 부른다
             # shortcut: 거부를 기억하지 않아 호출마다 한 번씩 거부당한다. 그런 모델을 쓰게 되면 LLM_STREAMING=0으로 끈다
             chat = client(streaming=True, stream_usage=True, callbacks=[TokenListener()]).with_fallbacks([chat], exceptions_to_handle=(BadRequestError,))
-        return RunnableLambda(_count_call) | RunnableLambda(mask_messages) | chat | RunnableLambda(_plain_text)
+        from app import local_model
+        # LOCAL_MODEL_URL이 있으면 내 컴퓨터의 모델을 먼저 부른다. 전체 상한은 실제로 API를 부를 때만 센다
+        first = local_model.build(specs, RunnableLambda(_count_call) | chat, NUM_PREDICT)
+        return RunnableLambda(_count_user) | RunnableLambda(mask_messages) | first | RunnableLambda(_plain_text)
     raise ToolCallingError(f"알 수 없는 LLM_PROVIDER: {provider!r} (ollama 또는 openai)")
 
 

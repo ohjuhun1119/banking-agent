@@ -3,12 +3,14 @@
   ms             호출 전체 시간
   ttft_ms        첫 글자 시간. 모델이 첫 토큰을 만들기까지 (모델을 메모리에 올린 시간 포함)
   input_tokens   모델이 읽은 토큰, output_tokens 모델이 쓴 토큰 (도구 호출도 포함)
+  model          실제로 답한 모델 이름
   tps            생성 속도 = 쓴 토큰 / 쓰는 데 걸린 시간. 읽는 시간은 넣지 않는다
 Ollama는 서버가 잰 시간을 쓴다. API 모델은 스트리밍일 때만 첫 글자 시간과 tps를 알 수 있고, 아니면 None이다.
 """
 from __future__ import annotations
 
 import time
+from collections import Counter
 from contextvars import ContextVar
 from statistics import median
 
@@ -31,6 +33,15 @@ class TokenListener(BaseCallbackHandler):
                 call["on_text"](call["text"])
 
 
+def restart() -> None:
+    """다른 모델로 처음부터 다시 부르기 전에, 실패한 호출이 남긴 조각과 글을 버린다. 쓰던 글이 없어졌다는 뜻으로 on_text에 빈 글을 넘긴다."""
+    call = _call.get()
+    if call is not None:
+        call.update(arrivals=[], text="")
+        if call["on_text"] is not None:
+            call["on_text"]("")
+
+
 def call_metrics(ai, start: float, end: float, arrivals=()) -> dict:
     used = getattr(ai, "usage_metadata", None) or {}
     meta = getattr(ai, "response_metadata", None) or {}
@@ -46,14 +57,15 @@ def call_metrics(ai, start: float, end: float, arrivals=()) -> dict:
         if visible > 1 and arrivals[-1] > arrivals[0]:
             tps = (visible - 1) / (arrivals[-1] - arrivals[0])
     return {"ms": round((end - start) * 1000), "ttft_ms": None if ttft is None else round(ttft), "input_tokens": used.get("input_tokens"),
-            "output_tokens": tokens_out, "tps": None if tps is None else round(tps, 1)}
+            "output_tokens": tokens_out, "tps": None if tps is None else round(tps, 1),
+            "model": meta.get("model_name") or meta.get("model")}
 
 
 def measured_invoke(model, messages, on_text=None) -> tuple:
     """model.invoke(messages)를 부르고 (답, 지표)를 돌려준다. on_text(지금까지 쓴 글)는 글이 늘어날 때마다 불린다 (스트리밍 모델만)."""
+    start = time.perf_counter()
     call = {"arrivals": [], "text": "", "on_text": on_text}
     token = _call.set(call)
-    start = time.perf_counter()
     try:
         ai = model.invoke(messages)
     finally:
@@ -73,4 +85,5 @@ def summarize(turns: list[list[dict]]) -> dict:
 
     ttft = mid("ttft_ms", 0)
     return {"calls": sum(len(t) for t in turns), "tps_p50": mid("tps", 1), "ttft_p50_ms": None if ttft is None else int(ttft),
-            "input_tokens_avg": per_question("input_tokens"), "output_tokens_avg": per_question("output_tokens")}
+            "input_tokens_avg": per_question("input_tokens"), "output_tokens_avg": per_question("output_tokens"),
+            "models": dict(Counter(c["model"] for t in turns for c in t if c.get("model")))}

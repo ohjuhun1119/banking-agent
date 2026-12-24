@@ -11,6 +11,7 @@ STEPS = {                                                     # 작업: (하는 
     "lookup_termination_rate": ("해지 금리를 확인하는 중입니다", "해지 금리를 확인했습니다"),
     "request_handoff": ("상담 요청을 저장하는 중입니다", "상담 요청 처리를 마쳤습니다"),
     "write": ("답변을 정리하는 중입니다", "답변을 확인했습니다"),
+    "switch": ("다른 모델로 답변을 다시 쓰는 중입니다", "다른 모델로 다시 썼습니다"),
     "rewrite": ("답변을 고쳐 쓰는 중입니다", "답변을 고쳐 썼습니다"),
 }
 listener: ContextVar = ContextVar("progress_listener", default=None)      # fn(이벤트 이름, 데이터)

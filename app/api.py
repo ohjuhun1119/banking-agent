@@ -40,6 +40,7 @@ from app import tool_calling  # noqa: E402
 from app import graph as agent_graph  # noqa: E402
 from app import accounts  # noqa: E402
 from app import history  # noqa: E402
+from app import local_model  # noqa: E402
 from app import progress  # noqa: E402
 from app import usage  # noqa: E402
 from app import traces  # noqa: E402
@@ -550,4 +551,5 @@ def health():
             body.update(llm_calls_today=usage.used(), llm_daily_limit=usage.daily_limit())
         except ValueError as e:
             body["llm_limit_error"] = str(e)
+        body["local_model"] = bool(local_model.url())            # 내 컴퓨터의 모델을 먼저 쓰도록 설정했는가 (지금 켜져 있는지는 아니다)
     return body

@@ -114,18 +114,18 @@ def test_reporting_without_a_listener_does_nothing():
 # ---------- 지표 계산 ----------
 def test_ollama_numbers_come_from_the_server_timings():
     m = llm_metrics.call_metrics(calc_then_answer(2), 0.0, 2.6)
-    assert m == {"ms": 2600, "ttft_ms": 500, "input_tokens": 1000, "output_tokens": 50, "tps": 25.0}
+    assert m == {"ms": 2600, "ttft_ms": 500, "input_tokens": 1000, "output_tokens": 50, "tps": 25.0, "model": None}
 
 
 def test_streamed_api_numbers_come_from_the_arrival_times():
     ai = AIMessage(content="답", usage_metadata={**USED, "output_tokens": 41})
-    assert llm_metrics.call_metrics(ai, 10.0, 13.0, [11.0, 12.0, 13.0]) == {"ms": 3000, "ttft_ms": 1000, "input_tokens": 1000, "output_tokens": 41, "tps": 20.0}
+    assert llm_metrics.call_metrics(ai, 10.0, 13.0, [11.0, 12.0, 13.0]) == {"ms": 3000, "ttft_ms": 1000, "input_tokens": 1000, "output_tokens": 41, "tps": 20.0, "model": None}
     assert llm_metrics.call_metrics(ai, 10.0, 13.0, [13.0])["tps"] is None                       # 한 번에 온 답으로는 속도를 알 수 없다
 
 
 def test_unknown_numbers_stay_empty_instead_of_zero():
-    assert llm_metrics.call_metrics(AIMessage(content="답"), 0.0, 1.0) == {"ms": 1000, "ttft_ms": None, "input_tokens": None, "output_tokens": None, "tps": None}
-    assert llm_metrics.summarize([]) == {"calls": 0, "tps_p50": None, "ttft_p50_ms": None, "input_tokens_avg": None, "output_tokens_avg": None}
+    assert llm_metrics.call_metrics(AIMessage(content="답"), 0.0, 1.0) == {"ms": 1000, "ttft_ms": None, "input_tokens": None, "output_tokens": None, "tps": None, "model": None}
+    assert llm_metrics.summarize([]) == {"calls": 0, "tps_p50": None, "ttft_p50_ms": None, "input_tokens_avg": None, "output_tokens_avg": None, "models": {}}
 
 
 def test_the_handler_skips_the_empty_first_chunk():
@@ -142,7 +142,7 @@ def test_the_handler_skips_the_empty_first_chunk():
 def test_summary_uses_call_medians_and_question_totals():
     call = {"ms": 1, "ttft_ms": 100, "input_tokens": 1000, "output_tokens": 50, "tps": 20.0}
     s = llm_metrics.summarize([[call, {**call, "tps": 30.0, "ttft_ms": 300}], [], [{**call, "tps": 40.0}]])
-    assert s == {"calls": 3, "tps_p50": 30.0, "ttft_p50_ms": 100, "input_tokens_avg": 1500, "output_tokens_avg": 75}
+    assert s == {"calls": 3, "tps_p50": 30.0, "ttft_p50_ms": 100, "input_tokens_avg": 1500, "output_tokens_avg": 75, "models": {}}
 
 
 def test_empty_timings_never_break_the_answer():
@@ -181,7 +181,7 @@ def test_the_trace_store_keeps_the_numbers_and_opens_an_older_file(tmp_path):
     assert traces.record(res, Q, db) == 2
     new, old = traces.list_traces(db_path=db)
     assert old["llm"] == [] and [c["tps"] for c in new["llm"]] == [25.0, 25.0]
-    assert traces.stats(db)["llm"] == {"calls": 2, "tps_p50": 25.0, "ttft_p50_ms": 500, "input_tokens_avg": 2000, "output_tokens_avg": 100}
+    assert traces.stats(db)["llm"] == {"calls": 2, "tps_p50": 25.0, "ttft_p50_ms": 500, "input_tokens_avg": 2000, "output_tokens_avg": 100, "models": {}}
 
 
 def test_the_evaluation_table_shows_the_numbers_and_the_completion_rate():

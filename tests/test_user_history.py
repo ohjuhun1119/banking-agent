@@ -93,9 +93,9 @@ def test_the_user_cap_applies_to_model_calls_made_for_that_user(monkeypatch):
     monkeypatch.setenv("LLM_DAILY_CALL_LIMIT", "100")
     token = usage.current_user.set(5)
     try:
-        tc._count_call([])
+        tc._count_user([])
         with pytest.raises(tc.BudgetExceeded):
-            tc._count_call([])
+            tc._count_user([])
     finally:
         usage.current_user.reset(token)
-    tc._count_call([])                                                  # 사용자 없는 호출(평가 · 로컬 개발)은 전체 상한만 받는다
+    tc._count_user([])                                                  # 사용자 없는 호출(평가 · 로컬 개발)은 전체 상한만 받는다

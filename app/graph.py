@@ -42,7 +42,7 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import progress, tool_calling as tc  # noqa: E402
+from app import local_model, progress, tool_calling as tc  # noqa: E402
 from app.answer_check import (claims_handoff_done, foreign_script, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
@@ -271,7 +271,7 @@ def check_reply(ai, state: dict) -> tuple[str | None, str]:
         return "language", ""
     if tool_syntax(text):
         return "syntax", ""
-    if leaks_system_prompt(text, [tc.SYSTEM_PROMPT, GRAPH_RULES], allowed_texts=_allowed_texts(state, whole_conversation=True)):
+    if leaks_system_prompt(text, [tc.SYSTEM_PROMPT, GRAPH_RULES, local_model.NOTE], allowed_texts=_allowed_texts(state, whole_conversation=True)):
         return "prompt_leak", ""
     if unsupported_phone_numbers(text, *_allowed_texts(state, whole_conversation=False)):
         return "phone", ""
@@ -440,6 +440,11 @@ def draft_writer(state: dict, scope_gate: bool = True):
 
     def write(text: str) -> None:
         nonlocal sent, checked
+        if not text:                                          # 답하던 모델이 끊겨 다른 모델이 처음부터 다시 쓴다: 보여 준 글이 있으면 지운다
+            if sent:
+                progress.report("switch")
+            sent = checked = 0
+            return
         ready = text[:len(text) - len(re.search(r"\S*\Z", text).group())]      # 쓰는 중인 낱말은 아직 보지 않는다 ('3,4'까지 온 '3,410원')
         if len(ready) == checked:
             return
