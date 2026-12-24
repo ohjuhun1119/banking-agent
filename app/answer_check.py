@@ -54,6 +54,7 @@ _TOOL_SYNTAX = re.compile(r"(?<![A-Za-z_])(?:calc_interest|search_terms)(?![A-Za
 _NOT_FOUND = re.compile(r"약관(?:에서|에는|에)?\s*(?:는\s*)?확인(?:되지|할 수)\s*(?:않|없)")
 _AFTER_TAX = re.compile(r"(?:세후|세금\s?(?:을\s?)?(?:뺀|떼고|제외한|공제한)|원천징수\s?(?:세액|세)?\s?(?:을|를)?\s?(?:뺀|떼고|제외한|공제한)|실수령)"
                         r"[^.?!\n]*(?:드리겠|드릴게|드릴께|드립니다|알려\s?드리|계산해\s?드리|제공해\s?드리|알려\s?줄|계산해\s?줄|드릴\s?수\s?있)")
+_TAX_FREE = re.compile(r"(?:세금|세액|과세)[^.?!\n]{0,15}(?:(?:부과|공제|발생|징수|적용)(?:되|하)지\s?않|(?:붙|떼|내|물)지\s?않|안\s?(?:붙|떼|내))|세금(?:은|이)?\s?없|이자[^.?!\n]{0,25}비과세(?:로|가)\s?(?:적용|처리|됩|돼)")
 _NEGATION = re.compile(r"못|수\s?없|않|불가")
 MIN_AMOUNT = 10_000                                    # 이 금액 미만의 숫자(340일, 2.934%의 '934' 등)는 점검하지 않는다
 
@@ -163,7 +164,7 @@ def strip_internal_notes(text):
 
 _AFFIRM = re.compile(r"^\s*(?:네|넵|예|응|어|그래|좋아|맞아|저장|부탁|해\s?줘|해\s?주세요|그렇게|그럼)")
 _NEGATIVE = re.compile(r"아니|아뇨|괜찮|됐|취소|싫|안\s?해|하지\s?마")
-_HANDOFF_DONE = re.compile(r"접수번호|(?:상담|요청|문의)[^.?!\n]{0,12}(?:접수|저장)\s?(?:했|됐|되었|해\s?드렸|완료)|상담원[^.?!\n]{0,14}(?:연결해\s?드(?:리|렸)|연결됩니다|연락\s?드리)|연결해\s?드릴게")
+_HANDOFF_DONE = re.compile(r"접수번호|(?:상담|요청|문의)[^.?!\n]{0,12}(?:접수|저장)\s?(?:했|하였|됐|되었|해\s?드렸|완료)|상담원[^.?!\n]{0,14}(?:연결해\s?드(?:리|렸)|연결됩니다|연락\s?드리)|연결해\s?드릴게")
 _NOT_DONE = re.compile(r"못|수\s?없|않|아직|전에|할까요|드릴까요|원하시면")
 
 
@@ -171,6 +172,11 @@ def is_affirmative(text) -> bool:
     """'네' · '네, 저장해 주세요' 같은 짧은 긍정 답인가 (질문이 섞였거나 부정이 있으면 아니다)."""
     return (isinstance(text, str) and len(text.strip()) <= 30 and "?" not in text and "?" not in text
             and bool(_AFFIRM.search(text)) and not _NEGATIVE.search(text))
+
+
+def claims_tax_free(text) -> bool:
+    """이자에 세금이 없다고 말하는가. 약관은 이자에서 원천징수한 세액을 뺀다고 정한다 (기본약관 제9조 ⑤). 비과세종합저축 얘기는 아니다."""
+    return isinstance(text, str) and any(_TAX_FREE.search(s) and "비과세종합" not in s for s in re.split(r"[.?!\n]", text))
 
 
 def claims_handoff_done(text) -> bool:

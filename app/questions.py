@@ -1,0 +1,97 @@
+"""한 메시지에 든 여러 질문을 나눈다 (모델 호출 없음). 나눈 질문은 graph.Agent.ask가 하나씩 처리해 합친다.
+
+split: 문장 부호 · 줄바꿈 · '그리고' · '알려주고'에서 나누고, 값을 말하는 문장('1000만원 넣었어요.')은 묻는 문장에 붙인다.
+나누지 않는 것: 묻는 문장이 하나뿐인 글, 지시를 무시하라는 글(통째로 거절해야 한다), 상담원 연결 화면에서 남긴 글.
+shortcut: 문장 모양만 본다. '이자랑 세금 알려줘'처럼 한 문장에 묶인 질문은 나누지 않고 모델이 함께 답한다. 자주 빠뜨리면 모델로 나눈다
+shortcut: 상담 요청 문장 안의 값('두 달 됐는데 상담원 연결해 주세요')은 다른 질문에 넘기지 않는다. 되묻는 일이 잦으면 값만 떼어 넘긴다
+"""
+from __future__ import annotations
+
+import re
+
+from app.answer_check import claims_handoff_done, handoff_request, is_affirmative
+from app.evidence import calc_intent
+from app.scope import FINANCE, OFF_TOPIC_THINGS, STRONG_OVERRIDE, VALUE
+
+HANDOFF_FORM = "상담원 연결을 요청합니다. 문의 내용:"      # 상담원 연결 화면이 붙이는 말 (static/service.js HANDOFF_PREFIX)
+_LIST_MARK = re.compile(r"^[ \t]*(?:\d{1,2}[.)]|[-•*·]|[①-⑳])[ \t]+", re.M)
+_BREAK = re.compile(r"(?<=[?？!])\s*|(?<=[.。])\s+|\n+|,?\s+(?=그리고\s|또한\s)|(?<=주고),?\s+|(?<=주시고),?\s+|(?<=얼마고),?\s+|(?<=얼마이고),?\s+|(?<=궁금하고),?\s+")
+_ASK = re.compile(r"[?？]\s*$|알려|말해\s?[주줘]|가르쳐|설명해|계산해|비교해|답해|궁금|얼마(?!\s?(?:안|전))|어떻게|뭐예요|뭔가요|무엇|몇\s?(?:%|퍼센트|프로)|나요|까요|가요\s*[.!]?$|(?:인|은|는)지\s?(?:알|궁)|주세요|해\s?줘|주고$|추천|[가-힣](?:은|도)요\s*[.]?$|(?:되|하|인|있|없|떼|나오)는지\s*[.]?$")
+# 묻는 낱말이 있어도 묻는 문장이 아닌 것: 서두('질문 하나 드려도 될까요?')와 모른다는 말
+_NOT_ASK = re.compile(r"(?:질문|문의|여쭤|물어)[^?]{0,15}(?:될까요|되나요|있어요|있습니다|할게요|드려요|드립니다|싶어요)\s*[.!?？]*$|궁금한\s?(?:게|것이|점이)\s?(?:있|많)[가-힣]*\s*[.!?？]*$"
+                      r"|(?:기억이?\s?안\s?나|기억나지\s?않|모르겠|남지\s?않)[가-힣]*\s*[.!]*$")
+# 무엇이 궁금한지 뒤 문장에서 말하는 서두: '이자 계산이 궁금해요.' · '약관에 대해서 알려 주세요.'
+_LEAD = re.compile(r"^(?:하나의|정기예금|예금|약관|중도\s?해지|이자|계산|에\s?대해서?|관련(?:해서)?|이|가|을|를|좀|\s)*(?:알려|궁금|설명|해\s?[주줘])[가-힣\s]*[.!]*$")
+# 앞 질문을 받아 묻는 말: '그럼 언제까지 찾아야 돼요?'는 앞 질문 없이는 뜻을 알 수 없어 떼어 내지 않는다
+_REFERS = re.compile(r"^(?:그리고\s+)?(?:그럼|그러면|그거|그건|그게|그때|이거|이건|왜)")
+_BARE = re.compile(r"^(?:그리고|또한?|좀|빨리|자세히|자세하게|쉽게|꼭|정확히|정확하게|다시|한\s?번|그것도|이것도|그거|이거|답변?을?|모두|모든|다|전부|같이|함께|둘|셋|질문에|[\s,])*"
+                   r"(?:알려|말해|말씀해|설명해|답변?해|가르쳐|부탁|궁금)[가-힣\s]*[.!?？]*$")
+_TOPICS = [(re.compile(p), name) for p, name in (
+    (r"보호", "예금자보호"), (r"세금|세후|과세|원천징수", "세금"), (r"재예치|자동\s?(?:연장|갱신)", "재예치"), (r"일부\s?(?:해지|인출)", "일부해지"),
+    (r"만기[^.?!]{0,8}(?:지나|지난|이후|후|넘)", "만기 후 이자"), (r"우대", "우대금리"))]
+
+
+def _joins_previous(prev: str, unit: str) -> bool:
+    """앞 질문을 다시 말한 것인가: '알려주세요' · '왜요?'처럼 무엇을 묻는지 없거나, 새 값 없이 계산을 한 번 더 부탁한 문장."""
+    if handoff_request(unit):
+        return handoff_request(prev)
+    known = FINANCE.search(unit) or VALUE.search(unit) or OFF_TOPIC_THINGS.search(unit)
+    if _BARE.search(unit) or (not known and (len(unit) <= 12 or _REFERS.search(unit))):
+        return True
+    calc = calc_intent(unit) or re.search(r"계산해", unit)
+    return bool(calc and calc_intent(prev) and not VALUE.search(unit))
+
+
+def _is_yes(unit: str, first: bool) -> bool:
+    return (first or "저장" in unit) and is_affirmative(unit) and not (calc_intent(unit) or any(p.search(unit) for p, _ in _TOPICS))
+
+
+def split(text: str, confirming: bool = False) -> list[tuple[str, str]]:
+    """[(처리할 글, 묻는 문장)]. 질문이 하나면 [(원래 글, 원래 글)]. 상담 요청은 맨 뒤로 보낸다.
+    confirming: 직전에 '상담 요청을 저장할까요?'라고 물었다. 이때의 '네'는 상담 요청이다."""
+    whole = [(text, text)]
+    if STRONG_OVERRIDE.search(text) or text.startswith(HANDOFF_FORM):
+        return whole
+    units, facts, yes = [], [], None                                     # units: [앞에 붙일 말, 묻는 문장]
+    for s in (p.strip() for p in _BREAK.split(_LIST_MARK.sub("", text))):
+        if not re.search(r"\w", s):
+            continue
+        if confirming and _is_yes(s, not units and not facts):
+            yes = s
+        elif not handoff_request(s) and (_NOT_ASK.search(s) or not _ASK.search(s)):
+            facts.append(s)
+        elif units and not facts and _joins_previous(units[-1][1], s):
+            units[-1][1] += " " + s
+        else:
+            if units and _LEAD.search(units[-1][1]) and re.search(r"해지|이자|이율|금리|얼마", s) and not any(p.search(s) for p, _ in _TOPICS):
+                said, lead = units.pop()
+                facts = [*said, lead, *facts]
+            units.append([facts, s])
+            facts = []
+    if len(units) + bool(yes) < 2:
+        return whole
+    next((u for u in units if calc_intent(u[1])), units[0])[0].extend(facts)      # 끝에 덧붙인 값은 계산 질문의 것이다
+    parts = [(" ".join([*said, asked]), asked) for said, asked in units]
+    parts.sort(key=lambda p: handoff_request(p[1]))
+    if yes and not handoff_request(parts[-1][1]):             # 다른 답이 사이에 끼면 '네'만으로는 무엇에 대한 답인지 모른다: 요청하는 말로 바꿔 맨 뒤에서 저장한다
+        parts.append(("상담원 연결 요청을 저장해 주세요", yes))
+    return parts
+
+
+def title(asked: str) -> str:
+    """답 위에 붙일 짧은 제목."""
+    if handoff_request(asked) or is_affirmative(asked):
+        return "상담 요청"
+    names = [name for pattern, name in _TOPICS if pattern.search(asked)]
+    if calc_intent(asked):
+        names.insert(0, "이자 계산")
+    elif not names and re.search(r"금리|이율|이자율", asked):
+        names = ["금리"]
+    elif not names and re.search(r"해지|해약", asked) and not VALUE.search(asked):      # 값이 있으면('8월 1일에 해지하면') 물은 말을 그대로 써야 구별된다
+        names = ["중도해지"]
+    if names:
+        return " · ".join(names[:2])
+    short = re.sub(r"^(?:그리고|또한?|그럼|그러면)\s+|[.?!？\s]+$", "", asked)
+    if claims_handoff_done(short):                            # 사용자의 말을 되풀이한 제목이 접수됐다는 안내로 읽히면 안 된다
+        return "요청하신 내용"
+    return short if len(short) <= 24 else short[:24].rstrip() + "…"

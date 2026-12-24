@@ -508,7 +508,7 @@ def _answer(req: PublicChatRequest, question: str, uid) -> tuple[dict, int]:
 
 @app.post("/chat/stream")
 def chat_progress(req: PublicChatRequest, request: Request):
-    """/chat과 같은 답을 SSE로 보낸다. 작업이 바뀔 때마다 status {text, done}, 모델이 쓰는 답은 delta {text}, 마지막에 result {status, body}.
+    """/chat과 같은 답을 SSE로 보낸다. 작업이 바뀔 때마다 status {text, done}, 모델이 쓰는 답은 delta {text}, 여러 질문 중 끝난 답은 part {text}, 마지막에 result {status, body}.
     delta는 쓰는 중인 글이라 버려질 수 있다: status가 오면 지우고, result의 답(점검이 끝난 답)으로 바꿔야 한다."""
     question, uid = _question(req), _user_id(request)
     events: queue.SimpleQueue = queue.SimpleQueue()

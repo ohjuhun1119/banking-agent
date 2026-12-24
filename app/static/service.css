@@ -21,6 +21,7 @@ section[hidden]{display:none}
 .msg-bot p{margin:0 0 8px}
 .msg-bot .item{padding-left:12px;text-indent:-12px;color:#374151;margin:0 0 4px}
 .msg-bot.pending{color:#6b7280}
+.msg-bot .part{margin:0 0 16px}
 .msg-bot .step{margin:0 0 4px}
 .step.done::before{content:"\2713";display:inline-block;width:14px;margin-right:8px;color:#1f4e9c}
 .spinner{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid #d1d5db;border-top-color:#1f4e9c;border-radius:50%;animation:spin 1s linear infinite}

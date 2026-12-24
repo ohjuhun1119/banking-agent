@@ -75,7 +75,7 @@ def test_the_stream_reports_the_work_in_order_and_ends_with_the_same_body_as_cha
 
 def test_a_handoff_reports_saving_and_never_claims_to_use_the_model(install):
     install(lambda n: pytest.fail("모델을 부르면 안 된다"))
-    _, texts, (_, last) = stream("상담원 연결해 주세요. 재가입 조건이 궁금해요")
+    _, texts, (_, last) = stream("재가입 조건을 상담원과 이야기하고 싶어요. 상담원 연결해 주세요")
     assert texts == [progress.STEPS["request_handoff"][0]] and last["status"] == 200
 
 

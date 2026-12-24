@@ -1,4 +1,4 @@
-"""답을 만드는 동안 화면에 알리는 것 (/chat/stream): 지금 실제로 하는 작업(status)과, 모델이 쓰고 있는 답의 다음 글(delta).
+"""답을 만드는 동안 화면에 알리는 것 (/chat/stream): 지금 실제로 하는 작업(status), 모델이 쓰고 있는 답의 다음 글(delta), 여러 질문 중 끝난 답(part).
 listener를 정한 요청에서만 알리고, 정하지 않으면(기존 /chat · 평가 · 명령줄) 아무 일도 하지 않는다."""
 from __future__ import annotations
 
@@ -23,6 +23,26 @@ def report(step: str) -> None:
     if fn is not None and step in STEPS:
         doing, done = STEPS[step]
         fn("status", {"text": doing, "done": done})
+
+
+def finish_part(text: str) -> None:
+    """여러 질문 중 하나의 답이 끝났다. 점검이 끝난 글이라 화면은 지우지 않고 남겨 둔다."""
+    fn = listener.get()
+    if fn is not None:
+        fn("part", {"text": text})
+
+
+def titled(fn, heading: str):
+    """쓰는 중인 글의 맨 앞에 제목을 붙이는 listener. 새 작업(status)이 오면 화면이 글을 지우므로 제목도 다시 보낸다."""
+    shown = False
+
+    def send(name, data):
+        nonlocal shown
+        if name == "delta" and not shown:
+            data = {"text": heading + data["text"]}
+        shown = name == "delta"
+        fn(name, data)
+    return send
 
 
 def write(text: str) -> None:
