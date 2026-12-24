@@ -5,14 +5,18 @@
 지금은 청크 탐색, 검색 결과 확인, 질문 일괄 확인, 채팅, 이자 계산, 도구 호출(5일차), 에이전트(6일차) 화면을 제공한다.
 6~8일차에 에이전트가 생기면 같은 앱에 /api/chat 을 추가해 채팅 화면으로 확장한다.
 """
+import contextvars
 import hmac
 import json
+import logging
 import os
+import queue
 import re
 import sys
 import threading
 from urllib.parse import parse_qs
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -36,6 +40,7 @@ from app import tool_calling  # noqa: E402
 from app import graph as agent_graph  # noqa: E402
 from app import accounts  # noqa: E402
 from app import history  # noqa: E402
+from app import progress  # noqa: E402
 from app import usage  # noqa: E402
 from app import traces  # noqa: E402
 from app.login_page import SECURITY_HEADERS, render as render_login, render_account  # noqa: E402
@@ -73,7 +78,7 @@ def _key_ok(given: str, key: str) -> bool:
 
 COOKIE_AGE = 60 * 60 * 24 * 7
 _USER_ROUTES = [("GET", re.compile(p)) if m == "GET" else (m, re.compile(p)) for m, p in [
-    ("GET", r"/"), ("POST", r"/chat"), ("DELETE", r"/chat/[^/]+"), ("POST", r"/api/calc"), ("GET", r"/api/chunks/[^/]+"),
+    ("GET", r"/"), ("POST", r"/chat"), ("POST", r"/chat/stream"), ("DELETE", r"/chat/[^/]+"), ("POST", r"/api/calc"), ("GET", r"/api/chunks/[^/]+"),
     ("GET", r"/api/me"), ("GET", r"/api/history"), ("DELETE", r"/api/history"), ("POST", r"/logout"), ("GET", r"/static/.*")]]
 _OPEN_PATHS = ("/health", "/login", "/signup")
 
@@ -468,15 +473,27 @@ def chat_payload(res: dict, trace_id: int | None) -> dict:
 @app.post("/chat")
 def chat_endpoint(req: PublicChatRequest, request: Request):
     """한 질문에 답한다. 같은 session_id로 보내면 앞 대화와 확인된 값을 이어 받는다. 모델을 쓸 수 없으면 503(error에 이유)."""
+    body, status = _answer(req, _question(req), _user_id(request))
+    return JSONResponse(body, status_code=status)
+
+
+def _question(req: PublicChatRequest) -> str:
     question = req.question.strip()
     if not question:
         raise HTTPException(status_code=422, detail="question이 비어 있습니다")
-    uid = _user_id(request)
+    try:
+        if req.today:
+            date.fromisoformat(req.today)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=f"today가 올바른 날짜가 아닙니다: {e}")
+    return question
+
+
+def _answer(req: PublicChatRequest, question: str, uid) -> tuple[dict, int]:
+    """한 질문에 답하고 트레이스와 이력을 남긴다. 반환: (응답 내용, HTTP 상태 번호)"""
     token = usage.current_user.set(uid)                      # 이 요청의 모델 호출을 이 사용자 몫으로 센다
     try:
         res = get_agent().ask(question, _scoped(uid, req.session_id), req.today)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=f"today가 올바른 날짜가 아닙니다: {e}")
     finally:
         usage.current_user.reset(token)
     body = chat_payload(res, traces.record(res, question))
@@ -485,7 +502,33 @@ def chat_endpoint(req: PublicChatRequest, request: Request):
         history.record(req.session_id, question, res.get("answer") or "", res.get("stop_reason"), res.get("ms"), user_id=uid)
     except Exception:                                        # 기록이 안 돼도 답은 돌려준다
         pass
-    return JSONResponse(body, status_code=503 if res["error"] else 200)
+    return body, 503 if res["error"] else 200
+
+
+@app.post("/chat/stream")
+def chat_progress(req: PublicChatRequest, request: Request):
+    """/chat과 같은 답을 SSE로 보낸다. 작업이 바뀔 때마다 status {text, done}, 모델이 쓰는 답은 delta {text}, 마지막에 result {status, body}.
+    delta는 쓰는 중인 글이라 버려질 수 있다: status가 오면 지우고, result의 답(점검이 끝난 답)으로 바꿔야 한다."""
+    question, uid = _question(req), _user_id(request)
+    events: queue.SimpleQueue = queue.SimpleQueue()
+
+    def work():
+        progress.listener.set(lambda name, data: events.put((name, data)))
+        try:
+            body, status = _answer(req, question, uid)
+        except Exception:                                    # 이미 200으로 보내기 시작했으므로 실패도 result로 알린다
+            logging.getLogger(__name__).exception("/chat/stream 처리 실패")
+            body, status = {"error": "답변을 만들지 못했습니다"}, 500
+        events.put(("result", {"status": status, "body": body}))
+
+    def stream():
+        while True:
+            event = events.get()
+            yield event
+            if event[0] == "result":
+                return
+    threading.Thread(target=contextvars.copy_context().run, args=(work,), daemon=True).start()      # 화면이 끊겨도 답과 이력은 끝까지 남긴다 (/chat과 같다)
+    return StreamingResponse(chat.sse(stream()), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @app.delete("/chat/{session_id}")

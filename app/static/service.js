@@ -34,6 +34,34 @@
     });
   }
 
+  // 답을 만드는 동안 서버가 보내는 진행 상태(status)와 쓰는 중인 글(delta)은 onEvent로 넘기고, 마지막 result를 call과 같은 모양으로 돌려준다
+  function ask(body, onEvent) {
+    return fetch("/chat/stream", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (res) {
+      if (res.status === 401) { window.location.href = "/login"; return null; }
+      if (!res.ok) return { status: res.status, data: null };
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = "";
+      function read() {
+        return reader.read().then(function (part) {
+          if (part.done) return null;
+          buffer += decoder.decode(part.value, { stream: true });
+          var blocks = buffer.split("\n\n");
+          buffer = blocks.pop();
+          for (var i = 0; i < blocks.length; i++) {
+            var m = /^event: (\w+)\ndata: (.*)$/.exec(blocks[i]);
+            if (!m) continue;
+            var data = JSON.parse(m[2]);
+            if (m[1] === "result") return { status: data.status, data: data.body };
+            onEvent(m[1], data);
+          }
+          return read();
+        });
+      }
+      return read();
+    });
+  }
+
   function rich(parent, text) {
     String(text || "").split(/\n+/).forEach(function (raw) {
       var line = raw.trim();
@@ -211,12 +239,46 @@
     addUser(q);
     var bot = addBot("pending");
     var started = Date.now();
-    bot.textContent = "답변을 준비하고 있어요";
+    var steps = el("div");
+    var draft = el("div");
+    var checking = el("p", "help", "내용을 확인하고 있어요");
+    var current = null;
+    var written = "";
+    draft.setAttribute("aria-hidden", "true");        // 쓰는 중인 글은 화면 낭독기가 읽지 않고, 확인이 끝난 답만 읽는다
+    [steps, draft, checking].forEach(function (node) { bot.appendChild(node); });
+    function showDraft(on) { steps.hidden = on; draft.hidden = checking.hidden = !on; }
+    function step(text, done) {
+      written = "";
+      showDraft(false);
+      if (current && current.text === text) return;
+      if (current) {
+        current.row.className = "step done";
+        current.row.textContent = current.done;
+      }
+      var row = el("p", "step");
+      var elapsed = el("span");
+      var spinner = el("span", "spinner");
+      spinner.setAttribute("aria-hidden", "true");
+      elapsed.setAttribute("aria-hidden", "true");    // 1초마다 바뀌는 숫자는 읽지 않게 한다
+      [spinner, el("span", "", text), elapsed].forEach(function (node) { row.appendChild(node); });
+      steps.appendChild(row);
+      current = { row: row, text: text, done: done, elapsed: elapsed };
+      scrollDown();
+    }
+    function progress(kind, data) {
+      if (kind === "status") { step(data.text, data.done); return; }
+      var atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 40;       // 위를 읽고 있으면 끌어내리지 않는다
+      written += data.text;
+      draft.textContent = "";
+      rich(draft, written);
+      showDraft(true);
+      if (atEnd) scrollDown();
+    }
+    step("질문을 보내는 중입니다", "질문을 보냈습니다");
     var timer = setInterval(function () {
-      var sec = Math.floor((Date.now() - started) / 1000);
-      if (sec >= 1) bot.textContent = "답변을 준비하고 있어요 (" + sec + "초)";
+      current.elapsed.textContent = " (" + Math.floor((Date.now() - started) / 1000) + "초)";
     }, 1000);
-    call("/chat", { method: "POST", body: JSON.stringify({ question: q, session_id: sessionId() }) }).then(function (res) {
+    ask({ question: q, session_id: sessionId() }, progress).then(function (res) {
       clearInterval(timer);
       bot.className = "msg-bot";
       bot.textContent = "";

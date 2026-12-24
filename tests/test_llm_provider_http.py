@@ -44,6 +44,7 @@ def fake_openai(monkeypatch):
     monkeypatch.setenv("LLM_ALLOW_EXTERNAL", "1")
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{srv.server_port}/v1")
+    monkeypatch.setenv("LLM_STREAMING", "0")                  # 이 가짜 서버는 한 번에 답한다 (스트리밍은 test_progress_and_metrics.py)
     yield bodies, headers
     srv.shutdown()
 

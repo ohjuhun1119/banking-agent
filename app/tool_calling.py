@@ -192,7 +192,8 @@ def get_model(variant: str = DEFAULT_VARIANT, extra_tools=()):
     provider = llm_provider()
     if provider == "ollama":
         from langchain_ollama import ChatOllama
-        return ChatOllama(model=TOOL_MODEL, temperature=0, num_ctx=NUM_CTX, num_predict=NUM_PREDICT, client_kwargs={"timeout": REQUEST_TIMEOUT}).bind_tools(specs)
+        from app.llm_metrics import TokenListener
+        return ChatOllama(model=TOOL_MODEL, temperature=0, num_ctx=NUM_CTX, num_predict=NUM_PREDICT, client_kwargs={"timeout": REQUEST_TIMEOUT}, callbacks=[TokenListener()]).bind_tools(specs)
     if provider == "openai":
         if os.environ.get("LLM_ALLOW_EXTERNAL") != "1":
             raise ToolCallingError("LLM_PROVIDER=openai는 질문 · 도구 결과 · 대화를 OpenAI 서버로 보냅니다. 그래도 쓰려면 LLM_ALLOW_EXTERNAL=1을 함께 설정하세요.")
@@ -200,8 +201,15 @@ def get_model(variant: str = DEFAULT_VARIANT, extra_tools=()):
             raise ToolCallingError("LLM_PROVIDER=openai에는 OPENAI_API_KEY가 필요합니다.")
         from langchain_core.runnables import RunnableLambda
         from langchain_openai import ChatOpenAI
+        from openai import BadRequestError
+        from app.llm_metrics import TokenListener
         from app.redact import mask_messages
-        chat = ChatOpenAI(model=active_model_name(), temperature=_api_temperature(), max_tokens=NUM_PREDICT, timeout=REQUEST_TIMEOUT, max_retries=1).bind_tools(specs)
+        def client(**extra):
+            return ChatOpenAI(model=active_model_name(), temperature=_api_temperature(), max_tokens=NUM_PREDICT, timeout=REQUEST_TIMEOUT, max_retries=1, **extra).bind_tools(specs)
+        chat = client()
+        if os.environ.get("LLM_STREAMING") != "0":            # 기본은 켬. 스트리밍을 받지 않는 모델(400 오류)이면 기존 방식으로 다시 부른다
+            # shortcut: 거부를 기억하지 않아 호출마다 한 번씩 거부당한다. 그런 모델을 쓰게 되면 LLM_STREAMING=0으로 끈다
+            chat = client(streaming=True, stream_usage=True, callbacks=[TokenListener()]).with_fallbacks([chat], exceptions_to_handle=(BadRequestError,))
         return RunnableLambda(_count_call) | RunnableLambda(mask_messages) | chat | RunnableLambda(_plain_text)
     raise ToolCallingError(f"알 수 없는 LLM_PROVIDER: {provider!r} (ollama 또는 openai)")
 

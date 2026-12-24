@@ -1,7 +1,7 @@
 """요청 트레이스: 질문마다 도구 선택 과정을 SQLite(data/traces.sqlite3)에 남기고, 도구를 잘못 고른 사례를 모은다 (9일차).
 
 왜 로컬 저장소인가: 외부 트레이싱 서비스(LangSmith · Langfuse)는 계정이 필요하고 질문과 도구 결과(약관 본문 포함)를 클라우드로 보낸다.
-이 저장소는 계정 없이 쓰고 약관 본문은 저장하지 않는다 (도구 이름 · 인자 · 상태 · 시간만). *.sqlite3는 git에서 제외된다.
+이 저장소는 계정 없이 쓰고 약관 본문은 저장하지 않는다 (도구 이름 · 인자 · 상태 · 시간 · 모델 성능 지표만). *.sqlite3는 git에서 제외된다.
 저장하는 것: 질문, 답변, 도구 호출 목록(모델이 넘긴 인자 원본 · 코드가 뺀 값 · 채운 값 · 강제 호출 여부), 근거 카드 종류, 신호(signals).
 신호는 '잘못 고른 사례 후보'를 기계적으로 표시한다 (사람이 라벨을 붙여 확정한다):
   forced_search / forced_calc   모델이 도구를 건너뛰어 코드가 먼저 불렀다
@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.evidence import calc_intent  # noqa: E402
+from app.llm_metrics import summarize  # noqa: E402
 from app.tool_calling import CALC_ARGS  # noqa: E402
 
 DB_PATH = Path(os.environ.get("TRACE_DB", ROOT / "data" / "traces.sqlite3"))
@@ -37,7 +38,7 @@ LABELS = ("ok", "wrong_tool", "other")
 EXCERPT_CHARS = 120               # 내보낼 때 답변은 이만큼만 (약관 내용을 길게 옮기지 않는다)
 SCHEMA = """CREATE TABLE IF NOT EXISTS traces (
     id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, session_id TEXT, question TEXT NOT NULL, answer TEXT, stop_reason TEXT, error TEXT,
-    ms INTEGER, model_calls INTEGER, tool_calls INTEGER, tools TEXT NOT NULL, evidence_kinds TEXT, signals TEXT NOT NULL, label TEXT, note TEXT)"""
+    ms INTEGER, model_calls INTEGER, tool_calls INTEGER, tools TEXT NOT NULL, evidence_kinds TEXT, signals TEXT NOT NULL, label TEXT, note TEXT, llm TEXT)"""
 TOOL_KEYS = ("name", "args", "status", "ms", "forced", "forced_kind", "retried", "duplicate", "dropped", "filled", "ignored")
 
 
@@ -89,6 +90,12 @@ def _connect(db_path=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path, timeout=5)
     con.execute(SCHEMA)
+    if "llm" not in {r[1] for r in con.execute("PRAGMA table_info(traces)")}:      # 성능 지표가 생기기 전에 만든 파일
+        try:
+            con.execute("ALTER TABLE traces ADD COLUMN llm TEXT")
+        except sqlite3.OperationalError as e:                 # 다른 요청이 방금 추가했다
+            if "duplicate column" not in str(e):
+                raise
     return con
 
 
@@ -100,11 +107,12 @@ def record(res: dict, question: str, db_path=None, now: datetime | None = None) 
         tools = [{k: t.get(k) for k in TOOL_KEYS} for t in (res.get("trace") or [])]
         with closing(_connect(db_path)) as con:
             cur = con.execute(
-                "INSERT INTO traces (created_at, session_id, question, answer, stop_reason, error, ms, model_calls, tool_calls, tools, evidence_kinds, signals) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO traces (created_at, session_id, question, answer, stop_reason, error, ms, model_calls, tool_calls, tools, evidence_kinds, signals, llm) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 ((now or datetime.now()).isoformat(timespec="seconds"), res.get("session_id"), question, res.get("answer"), res.get("stop_reason"), res.get("error"),
                  res.get("ms"), res.get("model_calls"), res.get("tool_calls"), json.dumps(tools, ensure_ascii=False, default=str),
-                 ",".join(c.get("kind", "") for c in res.get("evidence") or []), json.dumps(signals_of(res, question), ensure_ascii=False)))
+                 ",".join(c.get("kind", "") for c in res.get("evidence") or []), json.dumps(signals_of(res, question), ensure_ascii=False),
+                 json.dumps(res.get("llm") or [])))
             con.commit()
             return cur.lastrowid
     except Exception:                                         # 트레이스가 요청을 망가뜨리면 안 된다
@@ -112,9 +120,9 @@ def record(res: dict, question: str, db_path=None, now: datetime | None = None) 
 
 
 def _row(r) -> dict:
-    keys = ("id", "created_at", "session_id", "question", "answer", "stop_reason", "error", "ms", "model_calls", "tool_calls", "tools", "evidence_kinds", "signals", "label", "note")
+    keys = ("id", "created_at", "session_id", "question", "answer", "stop_reason", "error", "ms", "model_calls", "tool_calls", "tools", "evidence_kinds", "signals", "label", "note", "llm")
     d = dict(zip(keys, r))
-    d["tools"], d["signals"] = json.loads(d["tools"]), json.loads(d["signals"])
+    d["tools"], d["signals"], d["llm"] = json.loads(d["tools"]), json.loads(d["signals"]), json.loads(d["llm"] or "[]")
     return d
 
 
@@ -170,12 +178,13 @@ def _pct(sorted_ms: list[int], q: float) -> int | None:
 
 def stats(db_path=None) -> dict:
     """응답 시간과 모델 호출 요약. 모델 호출 0회(코드가 직접 답한 질문)와 1회 이상을 나눠서 본다: 둘의 시간이 크게 달라 섞으면 평균이 의미가 없다."""
-    out = {"total": 0, "avg_model_calls": None, "code_only": {"count": 0, "p50_ms": None, "p90_ms": None}, "with_model": {"count": 0, "p50_ms": None, "p90_ms": None}}
+    out = {"total": 0, "avg_model_calls": None, "code_only": {"count": 0, "p50_ms": None, "p90_ms": None}, "with_model": {"count": 0, "p50_ms": None, "p90_ms": None}, "llm": summarize([])}
     if not Path(db_path or DB_PATH).exists():
         return out
     with closing(_connect(db_path)) as con:
-        rows = con.execute("SELECT ms, model_calls FROM traces WHERE ms IS NOT NULL AND model_calls IS NOT NULL").fetchall()
+        rows = con.execute("SELECT ms, model_calls, llm FROM traces WHERE ms IS NOT NULL AND model_calls IS NOT NULL").fetchall()
     out["total"] = len(rows)
+    out["llm"] = summarize([json.loads(r[2] or "[]") for r in rows])
     if rows:
         out["avg_model_calls"] = sum(r[1] for r in rows) / len(rows)
     for key, picked in (("code_only", [r[0] for r in rows if r[1] == 0]), ("with_model", [r[0] for r in rows if r[1] > 0])):
@@ -201,6 +210,8 @@ def main(argv: list[str] | None = None) -> None:
         for key, name in (("code_only", "코드가 직접 답함(모델 0회)"), ("with_model", "모델 호출 있음")):
             v = st[key]
             print(f"- {name}: {v['count']}건, 중앙값 {v['p50_ms']}ms, 90번째 백분위 {v['p90_ms']}ms")
+        m = st["llm"]
+        print(f"- 모델 성능: 호출 {m['calls']}회, 생성 속도 중앙값 {m['tps_p50']} tok/s, 첫 글자 중앙값 {m['ttft_p50_ms']}ms, 질문당 토큰 입력 {m['input_tokens_avg']} · 출력 {m['output_tokens_avg']} (None = 잰 값 없음)")
     elif a.cmd == "mark":
         print("라벨을 붙였어요." if mark(a.id, a.label, a.note) else "붙이지 못했어요 (없는 번호이거나 저장소가 없어요).")
     else:

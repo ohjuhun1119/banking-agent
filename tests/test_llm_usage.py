@@ -98,7 +98,7 @@ def fake_openai(monkeypatch):
             pass
     srv = HTTPServer(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    for k, v in {"LLM_PROVIDER": "openai", "LLM_ALLOW_EXTERNAL": "1", "OPENAI_API_KEY": "sk-test", "OPENAI_BASE_URL": f"http://127.0.0.1:{srv.server_port}/v1"}.items():
+    for k, v in {"LLM_PROVIDER": "openai", "LLM_ALLOW_EXTERNAL": "1", "OPENAI_API_KEY": "sk-test", "LLM_STREAMING": "0", "OPENAI_BASE_URL": f"http://127.0.0.1:{srv.server_port}/v1"}.items():
         monkeypatch.setenv(k, v)
     yield bodies
     srv.shutdown()

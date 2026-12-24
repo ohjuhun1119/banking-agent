@@ -6,6 +6,7 @@
     tool_calls   이번 질문에서 부른 도구 횟수 (제한 비교용)
     model_calls  이번 질문에서 모델을 부른 횟수
     trace        이번 질문의 도구 호출 기록 (이름, 인자, status, 시간, 재시도 여부)
+    llm          이번 질문의 모델 호출별 성능 지표 (app/llm_metrics.py)
     stop_reason  None | "tool_limit" (호출 횟수 초과) | "model_error" (모델 호출 실패)
     error        모델 호출 실패 사유
     today        오늘 날짜 (시스템 프롬프트에 넣는다. 비우면 실제 오늘)
@@ -39,6 +40,7 @@ class AgentState(TypedDict, total=False):
     session_id: str
     notes_stripped: int
     rejected_replies: list[dict]
+    llm: list[dict]
 
 
 _PARSERS = {"principal": parse_principal, "start_date": parse_date, "maturity_date": parse_date,
