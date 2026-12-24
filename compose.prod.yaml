@@ -26,6 +26,21 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  tailscale:                                        # Mac의 모델 서버로 가는 사설 연결. .env에 COMPOSE_PROFILES=mac이 있을 때만 뜬다. 포트는 바깥에 열지 않는다
+    profiles: ["mac"]
+    image: tailscale/tailscale:v1.106.6
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}                   # 처음 한 번만 쓴다. 로그인 상태는 아래 볼륨에 남는다
+      TS_AUTH_ONCE: "true"
+      TS_HOSTNAME: banking-server
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_OUTBOUND_HTTP_PROXY_LISTEN: ":1055"
+    volumes:
+      - tailscale:/var/lib/tailscale
+    restart: unless-stopped
+
 volumes:
+  tailscale:
   caddy_data:
   caddy_config:

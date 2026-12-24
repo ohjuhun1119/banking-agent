@@ -241,11 +241,13 @@
     var started = Date.now();
     var steps = el("div");
     var draft = el("div");
+    var finished = el("div");                          // 여러 질문 중 점검까지 끝난 답
     var checking = el("p", "help", "내용을 확인하고 있어요");
     var current = null;
     var written = "";
+    finished.setAttribute("aria-hidden", "true");
     draft.setAttribute("aria-hidden", "true");        // 쓰는 중인 글은 화면 낭독기가 읽지 않고, 확인이 끝난 답만 읽는다
-    [steps, draft, checking].forEach(function (node) { bot.appendChild(node); });
+    [finished, steps, draft, checking].forEach(function (node) { bot.appendChild(node); });
     function showDraft(on) { steps.hidden = on; draft.hidden = checking.hidden = !on; }
     function step(text, done) {
       written = "";
@@ -267,12 +269,26 @@
     }
     function progress(kind, data) {
       if (kind === "status") { step(data.text, data.done); return; }
+      if (kind === "part") {
+        rich(finished.appendChild(el("div", "part")), data.text);
+        steps.textContent = "";
+        current = null;
+        step("질문을 살펴보는 중입니다", "질문을 살펴봤습니다");
+        return;
+      }
       var atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 40;       // 위를 읽고 있으면 끌어내리지 않는다
       written += data.text;
       draft.textContent = "";
       rich(draft, written);
       showDraft(true);
       if (atEnd) scrollDown();
+    }
+    function fail(res) {                               // 여러 질문 중 이미 끝난 답은 남긴다
+      var kept = finished.firstChild;
+      bot.className = kept ? "msg-bot" : "msg-bot problem";
+      bot.textContent = "";
+      if (kept) { finished.removeAttribute("aria-hidden"); bot.appendChild(finished); }
+      bot.appendChild(el("p", "", failureText(res)));
     }
     step("질문을 보내는 중입니다", "질문을 보냈습니다");
     var timer = setInterval(function () {
@@ -289,13 +305,11 @@
         remember(q, d.answer);
         rememberRequest(d.answer, q);
       } else {
-        bot.className = "msg-bot problem";
-        bot.textContent = failureText(res);
+        fail(res);
       }
     }, function () {
       clearInterval(timer);
-      bot.className = "msg-bot problem";
-      bot.textContent = failureText(null);
+      fail(null);
     }).then(function () { busy = false; scrollDown(); question.focus(); });
   });
 

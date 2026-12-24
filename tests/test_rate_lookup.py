@@ -186,7 +186,7 @@ def test_a_question_that_is_not_an_elapsed_period_still_reaches_the_model_as_bef
 
 def test_a_handoff_request_and_an_out_of_scope_question_still_win_over_the_lookup():
     a, m = tg.agent(never)
-    assert a.ask("가입한 지 두 달 됐는데 상담원 연결해 주세요. 해지하면 금리가 얼마예요?", "s1", today=TODAY)["stop_reason"] == "handoff_saved"
+    assert a.ask("가입한 지 두 달 됐는데 해지하면 금리가 얼마인지 상담원과 이야기하고 싶어요", "s1", today=TODAY)["stop_reason"] == "handoff_saved"
     assert a.ask("대출 금리는 얼마예요?", "s2", today=TODAY)["stop_reason"] == "out_of_scope"                  # 입구 판별의 순서는 그대로다
 
 

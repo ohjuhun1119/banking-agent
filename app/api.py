@@ -40,6 +40,7 @@ from app import tool_calling  # noqa: E402
 from app import graph as agent_graph  # noqa: E402
 from app import accounts  # noqa: E402
 from app import history  # noqa: E402
+from app import local_model  # noqa: E402
 from app import progress  # noqa: E402
 from app import usage  # noqa: E402
 from app import traces  # noqa: E402
@@ -507,7 +508,7 @@ def _answer(req: PublicChatRequest, question: str, uid) -> tuple[dict, int]:
 
 @app.post("/chat/stream")
 def chat_progress(req: PublicChatRequest, request: Request):
-    """/chat과 같은 답을 SSE로 보낸다. 작업이 바뀔 때마다 status {text, done}, 모델이 쓰는 답은 delta {text}, 마지막에 result {status, body}.
+    """/chat과 같은 답을 SSE로 보낸다. 작업이 바뀔 때마다 status {text, done}, 모델이 쓰는 답은 delta {text}, 여러 질문 중 끝난 답은 part {text}, 마지막에 result {status, body}.
     delta는 쓰는 중인 글이라 버려질 수 있다: status가 오면 지우고, result의 답(점검이 끝난 답)으로 바꿔야 한다."""
     question, uid = _question(req), _user_id(request)
     events: queue.SimpleQueue = queue.SimpleQueue()
@@ -550,4 +551,5 @@ def health():
             body.update(llm_calls_today=usage.used(), llm_daily_limit=usage.daily_limit())
         except ValueError as e:
             body["llm_limit_error"] = str(e)
+        body["local_model"] = bool(local_model.url())            # 내 컴퓨터의 모델을 먼저 쓰도록 설정했는가 (지금 켜져 있는지는 아니다)
     return body

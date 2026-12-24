@@ -212,6 +212,8 @@ def main(argv: list[str] | None = None) -> None:
             print(f"- {name}: {v['count']}건, 중앙값 {v['p50_ms']}ms, 90번째 백분위 {v['p90_ms']}ms")
         m = st["llm"]
         print(f"- 모델 성능: 호출 {m['calls']}회, 생성 속도 중앙값 {m['tps_p50']} tok/s, 첫 글자 중앙값 {m['ttft_p50_ms']}ms, 질문당 토큰 입력 {m['input_tokens_avg']} · 출력 {m['output_tokens_avg']} (None = 잰 값 없음)")
+        if m["models"]:
+            print("- 답한 모델: " + ", ".join(f"{name} {n}회" for name, n in sorted(m["models"].items())))
     elif a.cmd == "mark":
         print("라벨을 붙였어요." if mark(a.id, a.label, a.note) else "붙이지 못했어요 (없는 번호이거나 저장소가 없어요).")
     else:
