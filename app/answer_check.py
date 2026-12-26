@@ -162,7 +162,7 @@ def strip_internal_notes(text):
     cleaned = NOTE_SENTENCE_RE.sub("", text)
     return cleaned.strip()
 
-_AFFIRM = re.compile(r"^\s*(?:네|넵|예|응|어|그래|좋아|맞아|저장|부탁|해\s?줘|해\s?주세요|그렇게|그럼)")
+_AFFIRM = re.compile(r"^\s*(?:(?:네|예|응|어)+[에엡요]?(?![가-힣])|(?:네|예|응)(?=저장|부탁|해|그|좋|맞)|넵|넹|그래(?!서|도|프)|좋아|맞아|저장|부탁|해\s?줘|해\s?주세요|그렇게|그럼)")
 _NEGATIVE = re.compile(r"아니|아뇨|괜찮|됐|취소|싫|안\s?해|하지\s?마")
 _HANDOFF_DONE = re.compile(r"접수번호|(?:상담|요청|문의)[^.?!\n]{0,12}(?:접수|저장)\s?(?:했|하였|됐|되었|해\s?드렸|완료)|상담원[^.?!\n]{0,14}(?:연결해\s?드(?:리|렸)|연결됩니다|연락\s?드리)|연결해\s?드릴게")
 _NOT_DONE = re.compile(r"못|수\s?없|않|아직|전에|할까요|드릴까요|원하시면")

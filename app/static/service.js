@@ -302,7 +302,7 @@
       if (res && res.status === 200 && d && d.answer) {
         rich(bot, d.answer);
         evidence(bot, d.evidence);
-        remember(q, d.answer);
+        remember(q, d.saved_answer || d.answer);      // 금리 안내는 저장할 수 없어 메모만 남긴다
         rememberRequest(d.answer, q);
       } else {
         fail(res);

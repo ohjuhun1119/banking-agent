@@ -60,7 +60,7 @@ def test_chat_returns_session_answer_tools_evidence_and_timing(fresh):
     r = chat(question=CALC_Q, session_id="u1", today="2026-10-28")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"session_id", "answer", "error", "stop_reason", "tools", "evidence", "evidence_text", "tool_calls", "model_calls", "ms", "trace_id"}
+    assert set(body) == {"session_id", "answer", "saved_answer", "error", "stop_reason", "tools", "evidence", "evidence_text", "tool_calls", "model_calls", "ms", "trace_id"}
     assert body["session_id"] == "u1" and body["answer"].endswith("273,304원이에요.") and body["error"] is None and body["stop_reason"] is None
     assert body["tools"] == [{"name": "calc_interest", "status": "ok", "forced": None, "retried": False, "dropped": [], "filled": [], "ms": body["tools"][0]["ms"]}]
     assert [c["kind"] for c in body["evidence"]] == ["계산", "약관"] and body["evidence_text"].startswith("근거")

@@ -90,7 +90,7 @@ def test_the_healthcheck_calls_a_route_that_exists_and_does_not_need_ollama(name
 @pytest.mark.parametrize("name", COMPOSE_FILES)
 def test_the_environment_names_are_the_ones_the_code_reads(name):
     env = load(name)["services"]["api"]["environment"]
-    assert set(env) == {"OLLAMA_HOST", "TOOL_MODEL", "EMBED_MODEL", "API_KEY", "LLM_PROVIDER", "LLM_ALLOW_EXTERNAL", "LLM_MODEL", "OPENAI_API_KEY", "LLM_TEMPERATURE", "LLM_STREAMING", "OPENAI_BASE_URL", "LLM_DAILY_CALL_LIMIT", "CHAT_LOG_DB", "CHAT_LOG_DAYS", "ACCOUNTS_DB", "USER_DAILY_CALL_LIMIT"} | ({"LOCAL_MODEL_URL", "LOCAL_MODEL_KEY", "LOCAL_MODEL_PROXY"} if name == "compose.yaml" else set())
+    assert set(env) == {"OLLAMA_HOST", "TOOL_MODEL", "EMBED_MODEL", "API_KEY", "LLM_PROVIDER", "LLM_ALLOW_EXTERNAL", "LLM_MODEL", "OPENAI_API_KEY", "LLM_TEMPERATURE", "LLM_STREAMING", "OPENAI_BASE_URL", "LLM_DAILY_CALL_LIMIT", "CHAT_LOG_DB", "CHAT_LOG_DAYS", "ACCOUNTS_DB", "USER_DAILY_CALL_LIMIT"} | ({"FINLIFE_API_KEY", "LOCAL_MODEL_URL", "LOCAL_MODEL_KEY", "LOCAL_MODEL_PROXY"} if name == "compose.yaml" else set())
     assert env["LLM_PROVIDER"].endswith(":-ollama}") and env["LLM_ALLOW_EXTERNAL"].endswith(":-}") and env["OPENAI_API_KEY"].endswith(":-}")      # 기본은 로컬 모델이고 API는 꺼져 있다
     assert env["CHAT_LOG_DB"].endswith(":-}")                                      # 상담 기록은 기본이 꺼져 있다
     assert env["ACCOUNTS_DB"].endswith(":-}")                                      # 계정 모드도 기본이 꺼져 있다 (배포만으로 로그인 방식이 바뀌지 않는다)
@@ -232,7 +232,7 @@ def test_the_mac_link_is_off_by_default_and_never_opens_a_port():
 # ---------- 배포 준비물: .env.example · 백업 · 서버 설치 스크립트 · 배포 문서 ----------
 def test_env_example_lists_exactly_the_variables_the_prod_compose_reads_and_dotenv_is_git_ignored():
     names = {ln.split("=")[0] for ln in (ROOT / ".env.example").read_text(encoding="utf-8").splitlines() if re.match(r"^[A-Z_]+=", ln)}
-    assert names == {"API_KEY", "SITE_ADDRESS", "LLM_PROVIDER", "LLM_ALLOW_EXTERNAL", "LLM_MODEL", "OPENAI_API_KEY", "LLM_TEMPERATURE", "LLM_STREAMING", "OPENAI_BASE_URL", "LLM_DAILY_CALL_LIMIT", "COMPOSE_PROFILES", "LOCAL_MODEL_URL", "LOCAL_MODEL_KEY", "TS_AUTHKEY"}
+    assert names == {"API_KEY", "SITE_ADDRESS", "LLM_PROVIDER", "LLM_ALLOW_EXTERNAL", "LLM_MODEL", "OPENAI_API_KEY", "LLM_TEMPERATURE", "LLM_STREAMING", "OPENAI_BASE_URL", "LLM_DAILY_CALL_LIMIT", "COMPOSE_PROFILES", "FINLIFE_API_KEY", "LOCAL_MODEL_URL", "LOCAL_MODEL_KEY", "TS_AUTHKEY"}
     assert "SITE_ADDRESS" in load("compose.prod.yaml")["services"]["caddy"]["environment"] and "API_KEY" in load("compose.yaml")["x-app-env"]
     assert ".env" in [ln.strip() for ln in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()] and ".env" in DOCKERIGNORE
     assert "backups/" in (ROOT / ".gitignore").read_text(encoding="utf-8")                      # 백업에는 상담 요청이 들어 있다

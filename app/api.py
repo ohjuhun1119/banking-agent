@@ -466,7 +466,7 @@ def chat_payload(res: dict, trace_id: int | None) -> dict:
     """/chat 응답: 화면용 상세(trace의 인자 원본 등)는 빼고 호출한 도구 목록과 근거만 돌려준다. 인자 원본은 트레이스 저장소(trace_id)에서 본다."""
     tools = [{"name": t["name"], "status": t["status"], "forced": t.get("forced_kind") if t.get("forced") else None, "retried": bool(t.get("retried")),
               "dropped": sorted(t.get("dropped") or {}), "filled": sorted(t.get("filled") or {}), "ms": t.get("ms")} for t in res.get("trace") or []]
-    return {"session_id": res["session_id"], "answer": res["answer"], "error": res["error"], "stop_reason": res["stop_reason"], "tools": tools,
+    return {"session_id": res["session_id"], "answer": res["answer"], "saved_answer": res.get("saved_answer"), "error": res["error"], "stop_reason": res["stop_reason"], "tools": tools,
             "evidence": res.get("evidence") or [], "evidence_text": res.get("evidence_text") or "", "tool_calls": res["tool_calls"], "model_calls": res["model_calls"],
             "ms": res["ms"], "trace_id": trace_id}
 
@@ -500,7 +500,7 @@ def _answer(req: PublicChatRequest, question: str, uid) -> tuple[dict, int]:
     body = chat_payload(res, traces.record(res, question))
     body["session_id"] = req.session_id                      # 화면에는 보낸 그대로 돌려준다 (서버 안의 사용자별 접두어는 숨긴다)
     try:
-        history.record(req.session_id, question, res.get("answer") or "", res.get("stop_reason"), res.get("ms"), user_id=uid)
+        history.record(req.session_id, question, res.get("saved_answer") or res.get("answer") or "", res.get("stop_reason"), res.get("ms"), user_id=uid)
     except Exception:                                        # 기록이 안 돼도 답은 돌려준다
         pass
     return body, 503 if res["error"] else 200

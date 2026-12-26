@@ -55,6 +55,7 @@ def select(questions: list[dict], split: str = "dev", core: bool = False, catego
 def compact(res: dict, full: bool = False) -> dict:
     """저장할 결과: 필요한 칸만, 답변은 앞부분만."""
     out = {k: res.get(k) for k in RES_KEYS}
+    out["answer"] = res.get("saved_answer") or out["answer"]            # 은행별 금리는 저장할 수 없다 (app/bank_rates.py)
     if not full and isinstance(out["answer"], str):
         out["answer"] = out["answer"][:ANSWER_CHARS]
     if out.get("rejected_replies"):                                    # 버려진 답은 진단용이라 더 길게(800자) 남긴다

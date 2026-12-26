@@ -109,7 +109,7 @@ def record(res: dict, question: str, db_path=None, now: datetime | None = None) 
             cur = con.execute(
                 "INSERT INTO traces (created_at, session_id, question, answer, stop_reason, error, ms, model_calls, tool_calls, tools, evidence_kinds, signals, llm) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ((now or datetime.now()).isoformat(timespec="seconds"), res.get("session_id"), question, res.get("answer"), res.get("stop_reason"), res.get("error"),
+                ((now or datetime.now()).isoformat(timespec="seconds"), res.get("session_id"), question, res.get("saved_answer") or res.get("answer"), res.get("stop_reason"), res.get("error"),
                  res.get("ms"), res.get("model_calls"), res.get("tool_calls"), json.dumps(tools, ensure_ascii=False, default=str),
                  ",".join(c.get("kind", "") for c in res.get("evidence") or []), json.dumps(signals_of(res, question), ensure_ascii=False),
                  json.dumps(res.get("llm") or [])))
