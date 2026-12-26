@@ -42,7 +42,7 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import local_model, progress, questions, tool_calling as tc  # noqa: E402
+from app import bank_rates, local_model, progress, questions, tool_calling as tc  # noqa: E402
 from app.answer_check import (claims_handoff_done, claims_tax_free, foreign_script, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
@@ -706,7 +706,7 @@ class Agent:
         return self._ask_one(question, session_id, today) if len(parts) < 2 else self._ask_many(parts, session_id, today)
 
     def _ask_many(self, parts: list[tuple[str, str]], session_id: str, today: str | None) -> dict:
-        t0, results, texts, listener = time.perf_counter(), [], [], progress.listener.get()
+        t0, results, texts, saved, listener = time.perf_counter(), [], [], [], progress.listener.get()
         gate = _gate({"messages": [*self.history(session_id), HumanMessage("")]})
         wants_handoff = handoff_request(parts[-1][0])
         for i, (text, asked) in enumerate(parts):
@@ -723,14 +723,19 @@ class Agent:
                 why = res["error"] if "한도" in str(res["error"]) else "답변을 만들지 못했어요. 잠시 후 다시 물어봐 주세요."
                 left = "".join(f"\n- {parts[k][1]}" for k in range(i, len(parts)))
                 texts.append(f"**답하지 못한 질문**\n{why}{left}")
+                saved.append(texts[-1])
                 results.append(res)
                 break
             results.append(res)
+            if res["trace"] and res["trace"][0]["name"] == "bank_rates" and res["trace"][0]["status"] == "ok":
+                heading = f"**{i + 1}. 금리**\n"               # '신한은행 예금 이자 얼마예요?'도 금리로 답했다
             # 곧 저장할 상담을 또 묻지 않는다: '저장할까요?'가 남으면 다음 '네'에 한 번 더 저장한다
-            texts.append((heading + (HANDOFF_ASK.sub("", res["answer"]) if wants_handoff else res["answer"])).strip())
+            for box, reply in ((texts, res["answer"]), (saved, res["saved_answer"] or res["answer"])):
+                box.append((heading + (HANDOFF_ASK.sub("", reply) if wants_handoff else reply)).strip())
             if i + 1 < len(parts):
                 progress.finish_part(texts[-1])
         answer = "\n\n".join(texts)
+        kept = "\n\n".join(saved) if any(r["saved_answer"] for r in results) else None      # 금리 안내가 섞였으면 기록에는 메모로 남긴다
         stops = [r["stop_reason"] for r in results if r["stop_reason"]]
         # 멈춘 이유: 상담 저장 결과가 먼저, 그 밖에는 모든 질문이 같은 이유로 멈췄을 때만
         stop = next((s for s in stops if s.startswith("handoff")), stops[0] if len(stops) == len(results) and len(set(stops)) == 1 else None)
@@ -738,19 +743,54 @@ class Agent:
         # 모두 거절했으면 그대로 둔다: 거절 문구만 있어야 예금 대화가 시작되지 않은 것으로 본다 (scope.in_conversation)
         last = next(m for m in reversed(self.history(session_id)) if isinstance(m, AIMessage) and not m.tool_calls)
         if stop != "out_of_scope":
-            self.graph.update_state({"configurable": {"thread_id": session_id}}, {"messages": [AIMessage(content=answer, id=last.id)]}, as_node="evidence")
+            self.graph.update_state({"configurable": {"thread_id": session_id}}, {"messages": [AIMessage(content=kept or answer, id=last.id)]}, as_node="evidence")
         cards = []
         for card in (c for r in results for c in r["evidence"]):
             if card not in cards:
                 cards.append(card)
         joined = {k: [x for r in results for x in r[k]] for k in ("rejected_replies", "trace", "llm")}
         total = {k: sum(r[k] for r in results) for k in ("tool_calls", "model_calls", "notes_stripped")}
-        return {**results[-1], **joined, **total, "answer": answer, "error": None, "stop_reason": stop, "evidence": cards, "evidence_text": format_evidence(cards),
+        return {**results[-1], **joined, **total, "answer": answer, "saved_answer": kept, "error": None, "stop_reason": stop, "evidence": cards, "evidence_text": format_evidence(cards),
                 "ms": int((time.perf_counter() - t0) * 1000)}
+
+    def _ask_rates(self, question: str, session_id: str, gate: tuple[bool, bool] | None = None) -> dict | str | None:
+        """은행별 금리 질문이면 그래프 · 모델 없이 답한다. 받은 금리는 저장할 수 없어 대화에는 메모만 남긴다 (app/bank_rates.py).
+        되물은 은행이 하나은행이면 그래프가 답할 글(앞의 이자 질문)을 돌려준다."""
+        if not bank_rates.enabled():
+            return None
+        t0, cfg = time.perf_counter(), {"configurable": {"thread_id": session_id}}
+        state = self.graph.get_state(cfg).values or {}
+        before = list(state.get("messages", []))
+        if handoff_intent([*before, HumanMessage(question)]):
+            return None
+        last = next((str(m.content) for m in reversed(before) if isinstance(m, AIMessage) and not m.tool_calls), "")
+        wanted = bank_rates.plan(question, last, state.get("rate"))
+        if wanted is None or "resume" in wanted:
+            return wanted and wanted["resume"]
+        if "pending" in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
+            return None                                       # '대출 이자 얼마예요?'는 은행을 되묻지 않고 거절한다
+        said = bank_rates.answer(question, wanted)
+        update = {"messages": [HumanMessage(question), AIMessage(content=said["saved"])]}
+        remember = {k: wanted[k] for k in ("banks", "kinds", "term", "compare", "pending") if k in wanted}
+        if remember:                                          # 같은 메시지의 다음 질문이 미뤄 둔 이자 질문을 지우지 않게 한다
+            update["rate"] = {**{k: v for k, v in (state.get("rate") or {}).items() if k == "pending"}, **remember}
+        self.graph.update_state(cfg, update, as_node="evidence")
+        ms = int((time.perf_counter() - t0) * 1000)
+        confirmed = state.get("confirmed") or {}
+        return {"answer": said["answer"], "saved_answer": said["saved"] if said["saved"] != said["answer"] else None, "error": None, "stop_reason": None, "tool_calls": 1, "model_calls": 0,
+                "notes_stripped": 0, "rejected_replies": [], "llm": [], "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
+                "evidence": [], "evidence_text": "", "ms": ms,
+                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
+                           "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "rates"}]}
 
     def _ask_one(self, question: str, session_id: str, today: str | None, gate: tuple[bool, bool] | None = None) -> dict:
         if today:
             date.fromisoformat(today)                         # 잘못된 날짜는 여기서 ValueError
+        rates = self._ask_rates(question, session_id, gate)
+        if isinstance(rates, dict):
+            return rates
+        question = rates or question
+        bank = {"rate": {"banks": [bank_rates.HANA]}} if bank_rates.enabled() and bank_rates.find_banks(question) == [bank_rates.HANA] else {}
         cfg = {"configurable": {"thread_id": session_id}, "recursion_limit": RECURSION_LIMIT,
                "run_name": "banking-agent-turn", "tags": ["banking-agent"], "metadata": {"session_id": session_id}}      # LANGSMITH_TRACING=true일 때 구분용 (꺼져 있으면 무시)
         traced = langfuse_config(session_id)                          # 꺼져 있으면 {}: 로컬 Langfuse 트레이스 (app/tracing.py)
@@ -760,11 +800,11 @@ class Agent:
         t0 = time.perf_counter()
         # confirmed와 messages는 일부러 넣지 않는다: 체크포인터에 저장된 세션 값이 이어진다
         final = self.graph.invoke({"messages": [HumanMessage(question)], "today": today, "tool_calls": 0, "model_calls": 0,
-                                   "trace": [], "stop_reason": None, "error": None, "evidence": [], "session_id": session_id, "notes_stripped": 0, "rejected_replies": [], "llm": [], "gate": gate}, cfg)
+                                   "trace": [], "stop_reason": None, "error": None, "evidence": [], "session_id": session_id, "notes_stripped": 0, "rejected_replies": [], "llm": [], "gate": gate, **bank}, cfg)
         last = final["messages"][-1] if final.get("messages") else None
         answer = None if final.get("error") else (last.content if isinstance(last, AIMessage) and not last.tool_calls else None)
         confirmed = final.get("confirmed") or {}
-        return {"answer": answer, "error": final.get("error"), "stop_reason": final.get("stop_reason"),
+        return {"answer": answer, "saved_answer": None, "error": final.get("error"), "stop_reason": final.get("stop_reason"),
                 "tool_calls": final.get("tool_calls", 0), "model_calls": final.get("model_calls", 0), "notes_stripped": final.get("notes_stripped", 0), "rejected_replies": final.get("rejected_replies") or [], "trace": final.get("trace", []), "llm": final.get("llm") or [],
                 "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
                 "evidence": [] if final.get("error") else final.get("evidence") or [],

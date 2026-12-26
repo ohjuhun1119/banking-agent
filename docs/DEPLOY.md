@@ -119,6 +119,13 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 - **끄기(로컬 모델로 복귀)**: `.env`에서 `LLM_PROVIDER` 줄을 지우고 `docker compose ... up -d`. 데모가 끝나면 `OPENAI_API_KEY` 줄도 지우고 키를 폐기하거나 교체한다.
 - 임베딩과 검색은 계속 서버의 로컬 Ollama(bge-m3)가 하고, 모델에 들어가는 입력과 도구 결과만 OpenAI로 나간다 (전화번호 · 이메일 같은 모양은 보내기 전에 가린다).
 
+## 은행별 금리 안내 (선택)
+1. [금융상품한눈에](https://finlife.fss.or.kr/finlife/api/finlifeApiKey/list.do?menuNo=700034)에서 개인 인증키를 신청한다.
+2. 서버 `~/banking-agent/.env`에 `FINLIFE_API_KEY=<인증키>`를 넣고 컨테이너를 다시 올린다. 키는 채팅 · 깃에 올리지 않는다.
+3. `신한은행 예금 금리 알려줘`라고 물어 금리와 출처가 나오는지 본다.
+- **끄기**: 값을 비우고 다시 올린다. 은행 되묻기도 함께 꺼지고 하나은행 『하나의 정기예금』만 안내한다.
+- 하루 10,000번까지 부를 수 있다. 12개월 동안 쓰지 않으면 키가 삭제된다.
+
 ## Mac 모델 연결 (선택)
 웹 서버는 그대로 두고 답변을 쓰는 모델만 집에 있는 Mac(Qwen4)이 맡는다. Mac이 꺼졌거나, 다른 질문을 처리 중이거나, 답하다가 끊기면 API 모델이 답한다. **API 모델 설정(위)이 먼저 되어 있어야 한다.**
 서버와 Mac은 Tailscale 사설 연결로만 이어지고 인터넷에 여는 포트는 없다. 규칙은 `app/local_model.py`에 있다.

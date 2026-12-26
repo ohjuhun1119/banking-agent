@@ -14,6 +14,7 @@
   세션 동안 유지 (체크포인터가 저장)
     messages     대화 전체 (질문, 도구 호출, 도구 결과, 답변)
     confirmed    계산 도구가 받아들인 값: 원금 · 신규일 · 만기일 · 해지일 · 기본금리
+    rate         말한 은행 · 상품 종류 · 기간, 은행을 되묻는 동안 미뤄 둔 이자 질문(pending) (app/bank_rates.py)
 
 confirmed는 '모델이 계산 도구에 넣었고, 도구의 입력 검사를 통과한 값'이다. 사용자가 되물음에 답한 뒤에도
 앞에서 받은 값을 잊지 않게 시스템 프롬프트에 요약해서 보여주는 데 쓴다 (graph.system_text).
@@ -43,6 +44,7 @@ class AgentState(TypedDict, total=False):
     rejected_replies: list[dict]
     llm: list[dict]
     gate: tuple[bool, bool] | None
+    rate: dict
 
 
 _PARSERS = {"principal": parse_principal, "start_date": parse_date, "maturity_date": parse_date,
