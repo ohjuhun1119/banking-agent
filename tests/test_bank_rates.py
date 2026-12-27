@@ -1,6 +1,8 @@
 """은행별 예금 · 적금 금리 안내(app/bank_rates.py). 금융감독원 API 응답은 가짜다 (숫자도 지어낸 값)."""
 import io
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -86,6 +88,31 @@ def test_without_a_key_nothing_changes(monkeypatch):
     assert wants("신한은행 예금 금리 알려줘") is None
     a, _ = agent()
     assert a.ask("적금 금리 알려줘", "s")["stop_reason"] == "out_of_scope"
+
+
+@pytest.mark.parametrize("text", ["적금 알려줘", "적금", "예금 알려줘", "정기예금 알려주세요", "예금 상품 뭐 있어?", "적금 들고 싶어", "적금 종류 알려줘", "적금 추천", "적금 설명해줘", "적금 가입하고 싶어요",
+                                  "괜찮은 적금 있어요?", "적금 상품이 뭐예요?", "적금에 대해 알려줘", "요즘 적금 어때?", "적금 좀 보여줘",
+                                  "적금 상담받고 싶어요", "청년 적금 알려줘", "돈 모으고 싶은데 적금 알려줘", "어떤 적금이 좋아?", "100만원으로 예금하고 싶어"])
+def test_naming_only_the_product_asks_for_the_bank(api, text):
+    assert wants(text)["ask"] is True
+
+
+@pytest.mark.parametrize("text, banks", [("신한은행 적금 알려줘", ["신한은행"]), ("토스뱅크 알려줘", ["토스뱅크"]), ("카카오뱅크 예금 상품 뭐 있어?", ["카카오뱅크"]), ("하나은행 적금 뭐 있어요?", ["하나은행"])])
+def test_naming_the_bank_and_product_shows_rates(api, text, banks):
+    assert wants(text)["banks"] == banks and wants(text)["ask"] is False
+
+
+@pytest.mark.parametrize("text", ["정기예금이 뭐예요?", "하나의 정기예금 알려줘", "정기예금 설명해줘", "예금자보호 알려줘", "예금 세금 알려줘", "예금 일부해지 알려줘", "예금 약관 알려줘", "카드 알려줘", "대출 알려줘",
+                                  "주택청약 알려줘", "예금 담보 대출 알려줘", "하나은행 알려줘", "예금 만기 연장 알려줘", "적금 가입 방법 알려줘", "적금이랑 예금 차이가 뭐예요?", "적금 말고 카드 알려줘"])
+def test_terms_and_other_products_still_go_the_usual_way(api, text):
+    assert wants(text) is None
+
+
+@pytest.mark.parametrize("key, said", [("x", "은행별 예금 · 적금 금리와"), ("", "중도해지 이자 계산만")])
+def test_the_refusal_says_what_is_available(key, said):
+    out = subprocess.run([sys.executable, "-c", "from app import graph as g; print(g.OUT_OF_SCOPE_TEXT, g.OFF_TOPIC_TEXT)"], cwd=ROOT, env={**os.environ, "FINLIFE_API_KEY": key, "PYTHONIOENCODING": "utf-8"},
+                         capture_output=True, text=True, encoding="utf-8").stdout
+    assert out.count(said) == 2
 
 
 # ---------- 되묻고 기억하기 ----------

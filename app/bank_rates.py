@@ -44,6 +44,10 @@ _TERMS_TOPIC = re.compile(r"해지|해약|깨|이자|약관|계산|일부|재예
 _TRANSFER = re.compile(r"(?:계좌|통장|은행|뱅크)(?:으로|로)[^.?!]{0,8}(?:이체|송금|받|옮|보내)|계좌로|통장으로")       # '신한은행 계좌로 받을 수 있나요?'는 받는 방법
 # 이어 묻는 말에 은행 · 종류 · 기간 말고 더 있어도 되는 말. 이 밖의 말이 남으면 다른 질문이다 ('예금자보호 되나요?')
 _FILLER = re.compile(r"그럼|그러면|그리고|혹시|정기|예금(?!자)|적금|금리|이율|이자율|\d{1,3}\s?(?:년|개월|달)|반년|짜리|기준|기간|상품|은행|우대|조건|뭐|얼마나|얼마|이자|이랑|랑|하고|이나|나|데|에서|에|가입|했|겠|어때|어떻게|돼|되|알려|보여|부탁|찾아|비교|해\s?[주줘]|주세요|세요|줘|줄래|궁금|입니다|이에요|예요|에요|이요|인데|으로|거|것|네|음|아|잘|좀|만|쪽|있|어|[은는이가을를의도로요해]")
+# 금리라는 말 없이 상품만 찾는 말: '적금 알려줘' · '예금 상품 뭐 있어?' · '적금 들고 싶어'
+_BROWSE = re.compile(r"\d[\d,]*\s?(?:천|백)?만\s?원|넣고|들고|들까|들려|들래|가입|추천|소개|설명|종류|목록|정보|관련|대해서?|어떤|무슨|좋은|괜찮은|있나|있을까|있니|있는지|싶|하려|하고|할래|할까|할게|시작|만들|문의|안내|찾고|찾는|볼래|볼까|지금|요즘|새로|저|나도|[고서다야니]")
+# 적금은 약관 자료가 없어 놓치면 거절로 끝난다. 금리로 답이 되지 않는 이런 말이 없으면 모두 금리 안내로 받는다 ('청년 적금' · '적금 상담받고 싶어요')
+_NOT_SAVINGS_RATE = re.compile(r"방법|대상|자격|서류|한도|보호|자동이체|차이|어떻게|납입|미납|상담원|직원|사람")
 ASK = "어느 은행의 {kind} 금리를 찾으세요? 은행 이름을 알려 주세요. 여러 은행을 보려면 '비교해줘'라고 답해 주세요."
 _ASK_MARK = "어느 은행의"
 ASK_CALC = "어느 은행 예금인가요? 중도해지 이자는 지금 하나은행 『하나의 정기예금』만 계산할 수 있어요."
@@ -82,6 +86,17 @@ def _only_slots(text: str) -> bool:
     return not re.search(r"\w", _FILLER.sub(" ", _ANY_BANK.sub(" ", _COMPARE.sub(" ", text))))
 
 
+def _wants_product(text: str, banks: list[str], kinds: list[str]) -> bool:
+    """은행이나 예금 · 적금만 말하고 다른 것은 묻지 않았는가. 뜻을 묻는 말과 『하나의 정기예금』 설명은 약관으로 답한다."""
+    if not (kinds or [b for b in banks if b != HANA]) or re.search(r"하나의\s?정기예금", text) or (calc_intent(text) and "savings" not in kinds):
+        return False
+    if re.search(r"무엇|뭐예요|뭐야|뭔가요|뭔지|뭐죠", text) and not (banks or re.search(r"상품|종류", text)):
+        return False
+    if "savings" in kinds and not _TERMS_TOPIC.search(text) and not _NOT_SAVINGS_RATE.search(text):
+        return True
+    return not ("설명" in text and kinds == ["deposit"]) and _only_slots(_BROWSE.sub(" ", text))
+
+
 def find_kinds(text: str) -> list[str]:
     return [k for k, pattern in (("deposit", r"예금(?!자)"), ("savings", r"적금")) if re.search(pattern, text)]
 
@@ -110,7 +125,7 @@ def plan(text: str, last_reply: str, memory: dict | None) -> dict | None:
     # 새 금리 질문이거나, 되물음에 대한 답 · 금리 안내 뒤의 짧은 이어 묻기('국민은행은요?' · '6개월은?')
     blocked = _NOT_RATE.search(text) or (_ASKS_MEANING.search(text) and not (banks or kinds))
     other = bool([b for b in banks if b != HANA] or "savings" in kinds)      # 하나은행 예금의 이자는 계산 도구가 맡는다
-    fresh = not blocked and not _TRANSFER.search(text) and bool(_RATE.search(text) or (other and "이자" in text and not re.search(r"계산|어떻게", text)) or (banks and kinds and _only_slots(text)))
+    fresh = not blocked and not _TRANSFER.search(text) and bool(_RATE.search(text) or (other and "이자" in text and not re.search(r"계산|어떻게", text)) or _wants_product(text, banks, kinds))
     if fresh and "우대" in text and not (banks or kinds or asked or NOTE_MARK in last_reply):      # '우대금리 받으려면 어떻게 해요?'는 하나의 정기예금 질문이다
         fresh = False
     follow = _only_slots(text) and ((asked and (banks or compare or kinds or term)) or (NOTE_MARK in last_reply and (banks or kinds or term or compare or "우대" in text or "조건" in text) and not (fresh and banks and kinds)))
