@@ -120,11 +120,12 @@ def test_non_strings_are_ignored():
     assert ep.lookup_args(None) is None and ep.lookup_args(123) is None and ep.elapsed_months(None) is None
 
 
-def test_among_all_115_evaluation_questions_only_q023_triggers_the_lookup():
-    """낱말 규칙이 다른 문항을 건드리지 않는다는 것을 데이터셋 전체로 고정한다 (검증용 31문항 포함: X014도 읽히지 않는다)."""
+def test_among_all_115_evaluation_questions_only_two_trigger_the_lookup():
+    """낱말 규칙이 다른 문항을 건드리지 않는다는 것을 데이터셋 전체로 고정한다 (검증용 31문항 포함: X014도 읽히지 않는다).
+    X004('이자 어떻게 돼?')는 2026-12-28에 이자 질문까지 넓히면서 들어왔다. 규칙은 이 문항을 보기 전에 정했고, 검증용 점수는 다시 재지 않았다."""
     rows = [json.loads(line) for line in (ROOT / "eval" / "questions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     assert len(rows) == 115
-    assert [(r["id"], r["split"]) for r in rows if ep.lookup_args(r["question"])] == [("Q023", "dev")]
+    assert [(r["id"], r["split"]) for r in rows if ep.lookup_args(r["question"])] == [("Q023", "dev"), ("X004", "held_out")]
 
 
 # ---------- 3. 그래프: 모델 없이 코드가 구간을 찾아 답한다

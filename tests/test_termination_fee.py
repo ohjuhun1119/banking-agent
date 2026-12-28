@@ -107,3 +107,18 @@ def test_a_tool_call_written_as_text_is_retried_not_declined():
     assert res["answer"] == "중도해지하면 이율이 낮아져요." and res["rejected_replies"][0]["problem"] == "syntax"
     res, _ = answer("중도해지하면 어떻게 돼요?", SYNTAX)                  # 계속 글로 써도 사용자에게 보이지 않고 딴소리로 거절하지도 않는다
     assert res["stop_reason"] != "out_of_scope" and "calc_interest" not in res["answer"]
+
+
+@pytest.mark.parametrize("text", ["가입한 지 두 달인데 해지하면 위약금이랑 이자가 어떻게 돼요?", "가입한 지 두 달 됐는데 해지하면 이자는 어떻게 되나요?", "넣은 지 2개월인데 지금 해지하면 이자 어떻게 되죠?"])
+def test_how_the_interest_turns_out_is_answered_by_the_lookup(text):
+    """로컬 모델은 두 달을 3~6개월 구간으로 읽어 0.20%라고 답했다."""
+    res, m = ask(text)
+    assert m.seen == [] and "0.15%" in res["answer"] and "0.20%" not in res["answer"]
+    assert res["answer"].endswith(g.FEE_NOTE) is ("위약금" in text)
+
+
+@pytest.mark.parametrize("text", ["가입한 지 두 달인데 해지하면 이자 얼마예요?", "가입한 지 두 달인데 해지하면 이자 계산은 어떻게 해요?", "가입한 지 두 달인데 해지하면 이자에서 세금 떼나요?",
+                                  "가입한 지 두 달인데 해지하면 이자도 받을 수 있나요?", "가입한 지 두 달인데 해지하면 이자는 언제 들어와요?", "만기까지 두 달 남았는데 해지하면 이자가 어떻게 돼요?",
+                                  "가입한 지 두 달인데 다음 달에 해지하면 이자가 어떻게 돼요?"])
+def test_other_interest_questions_do_not_use_the_lookup(text):
+    assert g.lookup_args(text) is None
