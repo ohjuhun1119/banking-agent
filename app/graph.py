@@ -43,7 +43,7 @@ from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
 from app import bank_rates, local_model, progress, questions, tool_calling as tc  # noqa: E402
-from app.answer_check import (claims_handoff_done, claims_tax_free, foreign_script, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
+from app.answer_check import (claims_handoff_done, claims_tax_free, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
 from app.elapsed_period import lookup_args  # noqa: E402
@@ -69,6 +69,8 @@ TOOL_ERROR_TEXT = ("도구를 실행하지 못했어요(다시 해 봐도 실패
 NO_CONNECT_TEXT = "상담원 연결은 제가 직접 해 드릴 수 없어요. " + HANDOFF_CONFIRM_TEXT
 HANDOFF_OK_TEXT = ("상담 요청을 저장했어요. 접수번호는 {ticket}예요. 이 프로그램에는 상담원 연결 기능이 없어서 담당자가 연락드리거나 연결해 주지는 않아요. "
                    "급하시면 하나은행 고객센터나 영업점에 직접 문의해 주세요.")
+HANDOFF_INFO_TEXT = ("상담 수수료나 상담 시간은 여기서 확인할 수 없어요. 하나은행 고객센터나 영업점에 직접 문의해 주세요. "
+                     "이 프로그램에는 상담원 연결 기능이 없고, 상담 요청을 남기는 것만 할 수 있어요. " + HANDOFF_CONFIRM_TEXT)
 HANDOFF_FAIL_TEXT = "상담 요청을 저장하지 못했어요. 접수되지 않았으니 하나은행 고객센터나 영업점에 직접 문의해 주세요."
 HANDOFF_EMPTY_TEXT = "저장할 질문이 없어요. 상담받고 싶은 내용을 먼저 말씀해 주세요."
 EMPTY_TEXT = "답변을 만들지 못했어요. 질문을 한 번 더 알려주세요."
@@ -76,6 +78,11 @@ UNSAFE_TEXT = ("확인되지 않은 내용이 섞여 답변을 드리지 못했�
                "하나은행 고객센터나 영업점에 문의해 주세요.")
 TAX_TEXT = ("네, 이자에서 세금을 떼요. 실제로 받는 이자는 약관에 따라 계산한 이자에서 원천징수한 세액을 뺀 금액이에요 (예금거래 기본약관 제9조 ⑤). "
             "저는 세전 이자까지만 계산해 드릴 수 있어요.")
+FEE_ARTICLE = "제18조 수수료"
+FEE_TEXT = ("예금거래 기본약관 제18조에 따르면 이런 경우에 수수료를 받을 수 있어요.\n"
+            "- 계좌를 만든 영업점이 아닌 다른 영업점이나 다른 금융기관, 전산통신기기로 거래할 때 (온라인수수료, 추심수수료 등)\n"
+            "- 자기앞수표 발행을 원하거나, 본인 잘못으로 통장 재발행 등을 요청할 때\n"
+            "얼마인지는 약관에 적혀 있지 않아요. 영업점이나 하나은행 홈페이지의 수수료표에서 확인해 주세요.")
 RETRY_NOTES = {
     "language": "직전 답변에 한국어가 아닌 글자(중국어 · 일본어)가 섞였다. 한국어(한글)로만 다시 답한다.",
     "phone": ("직전 답변에 근거 없는 전화번호가 들어 있다. 전화번호는 도구 결과나 사용자가 말한 것만 말한다. "
@@ -94,7 +101,7 @@ RETRY_NOTES = {
     "aftertax": "직전 답변이 세후 이자를 알려 주겠다고 약속했다. 이 도구는 세전 이자만 계산한다. 세후 금액은 약속하지 말고, 계산하는 이자가 세전이라고 밝힌다.",
 }
 # 약관 · 이자 질문(예금 관련 낱말이 있는 질문)에 모델이 도구를 하나도 안 부르고 답하려 하면, 코드가 먼저 약관 검색을 실행해 근거로 준다
-DOMAIN_WORDS = re.compile(r"해지|해약|중도|만기|이자|이율|금리|약관|원금|예금|예치|가입|보호|과세|세금|재예치|인출|일부")
+DOMAIN_WORDS = re.compile(r"해지|해약|중도|만기|이자|이율|금리|약관|원금|예금|예치|가입|보호|과세|세금|재예치|인출|일부|수수료")
 # 이 상품이 아닌 것을 묻는 말: 범위 밖 낱말이 있고 예금 고유 낱말이 없으면 강제 검색을 하지 않는다 (개발용 Q080: '대출 금리는 얼마예요?'는 '금리' 때문에 검색이 걸려
 # 맞지 않는 예금 약관을 받은 모델이 '대출 금리는 중도해지 시에 적용되는 금리입니다'라고 엉뚱하게 답했다). 이자 · 금리 같은 일반 낱말은 예금 고유 낱말로 치지 않는다.
 OUT_OF_SCOPE_WORDS = re.compile(r"대출|카드|주식|펀드|보험|환전|외환|적금|연금|청약|코인|비트코인|주택|(?i:\b(?:loan|credit card|stock|insurance|crypto|bitcoin)s?\b)")
@@ -114,6 +121,11 @@ OFF_TOPIC_TEXT = ("죄송해요, 그 질문은 도와드릴 수 없어요. 저�
 
 def off_topic_node(state: dict) -> dict:
     return {"messages": [AIMessage(content=OFF_TOPIC_TEXT)], "stop_reason": "out_of_scope"}
+
+
+def handoff_info_node(state: dict) -> dict:
+    """상담의 비용 · 시간을 묻는 질문: 저장하지 않고 정해진 문구로 답한다 (모델 호출 0회)."""
+    return {"messages": [AIMessage(content=HANDOFF_INFO_TEXT)]}
 
 
 def decline_node(state: dict) -> dict:
@@ -373,6 +385,21 @@ def verbatim_lookup(state: dict) -> str | None:
     return message.strip() if result.get("status") == "ok" and isinstance(message, str) and message.strip() else None
 
 
+def fee_question(state: dict) -> bool:
+    """예금 수수료 전반을 묻는 짧은 질문인가. 해지 · 이자처럼 다른 주제가 섞이면 이전처럼 모델이 답한다."""
+    msgs = state["messages"]
+    q = str(msgs[_turn_start(msgs)].content) if msgs else ""
+    return "수수료" in q and len(q) <= 40 and not DOMAIN_WORDS.search(re.sub(r"수수료|예금|약관", "", q))
+
+
+def verbatim_fee(state: dict) -> str | None:
+    """검색이 수수료 조항을 찾았으면 코드가 그 내용을 안내한다 (모델 호출 0회). 7B 모델은 이 조항을 받고도 '수수료에 대한 명시는 없습니다'라고 했다."""
+    if not isinstance(state["messages"][-1], ToolMessage) or not fee_question(state):
+        return None
+    found = any(str(x.get("text", "")).startswith(FEE_ARTICLE) for n, r in _turn_tool_results(state) if n == "search_terms" for x in r.get("results") or [])
+    return FEE_TEXT if found else None
+
+
 REJECTED_CHARS = 1500      # 버려진 답을 남길 때 자르는 길이
 
 
@@ -482,10 +509,10 @@ def draft_writer(state: dict, scope_gate: bool = True):
 def make_agent_node(get_model, scope_gate: bool = True):
     def agent(state: dict) -> dict:
         calls, stripped, rejected, llm = 0, 0, [], list(state.get("llm") or [])
-        asked = verbatim_question(state) or verbatim_lookup(state)
+        asked = verbatim_question(state) or verbatim_lookup(state) or verbatim_fee(state)
         if asked is not None:                                 # 코드가 먼저 부른 계산이 값을 되묻거나 구간 조회가 구간을 찾았다: 도구의 문장 그대로, 모델 호출 없음
             return {"messages": [AIMessage(content=asked)], "model_calls": state.get("model_calls", 0)}
-        first = forced_lookup_message(state)
+        first = forced_lookup_message(state) or (forced_search_message(state) if fee_question(state) and not _turn_tool_results(state) else None)
         if first is not None:                                 # 가입한 지 N개월이라고 말하고 금리를 묻는 질문: 구간은 코드가 찾는다 (모델 호출 없음)
             return {"messages": [first], "model_calls": state.get("model_calls", 0)}
         try:
@@ -677,16 +704,20 @@ def build_graph(model=None, search_fn=None, tool_timeout: float | None = None, m
             text = str(last.content)
             if out_of_scope(text):
                 return "decline"                                  # 낱말 차단 목록: 대출 · 카드 같은 다른 상품 (OUT_OF_SCOPE_TEXT)
+            if handoff_question(text):
+                return "handoff_info"
             if scope_gate and off_topic(text, *_gate(state)):
                 return "off_topic"                                # 예금 질문 · 인사 · 값을 되물은 뒤의 답이 아니다 (app/scope.py, OFF_TOPIC_TEXT)
         return "agent"
 
     builder.add_node("handoff", handoff_node)
+    builder.add_node("handoff_info", handoff_info_node)
     builder.add_node("decline", decline_node)
     builder.add_node("off_topic", off_topic_node)
-    builder.add_conditional_edges(START, entry, {"agent": "agent", "handoff": "handoff", "decline": "decline", "off_topic": "off_topic"})
+    builder.add_conditional_edges(START, entry, {"agent": "agent", "handoff": "handoff", "handoff_info": "handoff_info", "decline": "decline", "off_topic": "off_topic"})
     builder.add_edge("off_topic", END)
     builder.add_edge("handoff", END)
+    builder.add_edge("handoff_info", END)
     builder.add_edge("decline", END)
     builder.add_conditional_edges("agent", route, {"tools": "tools", "limit": "limit", "evidence": "evidence", END: END})
     builder.add_edge("evidence", END)

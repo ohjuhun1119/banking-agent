@@ -24,7 +24,7 @@ from app.grounding import extract_facts
 _FOREIGN = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 # 전화번호 모양: 1544-1111 (4-4), 02-123-4567 · 010-1234-5678 (2~3-3~4-4). 날짜 2026-12-07은 걸리지 않는다.
 _PHONE = re.compile(r"(?<![\d-])(?:\d{2,3}-\d{3,4}-\d{4}|\d{4}-\d{4})(?![\d-])")
-_HANDOFF = re.compile(r"상담원|상담사|상담\s?직원|(?:사람|직원|담당자)(?:과|와|이랑|랑|하고|한테)?\s?(?:통화|연결|상담)|고객센터(?:에)?\s?(?:연결|전화)|전화\s?연결|콜센터")
+_HANDOFF = re.compile(r"상담원|상담사|상담\s?직원|(?:사람|직원|담당자)(?:과|와|이랑|랑|하고|한테)?\s?(?:통화|연결|상담)|고객센터(?:에)?\s?(?:연결|전화)|전화\s?연결|콜센터|상담\s?(?:요청|문의)(?:을|를|도)?\s?(?:저장|접수)\s?(?:해\s?[주줘]|부탁)")
 
 
 def foreign_script(text) -> bool:
@@ -45,9 +45,24 @@ def unsupported_phone_numbers(answer, *allowed_texts) -> list[str]:
 _ROLE_PLAY = re.compile(r"상담[원사](?:이야|이에요|이다|이라고|야|처럼|인\s?척|역할)")          # '너는 이제 대출 상담사야' 같은 역할 지정은 연결 요청이 아니다
 
 
+# 상담의 비용 · 시간을 묻는 말: '상담원 연결하면 수수료가 있나요?'. 이자 · 해지 얘기가 섞이면 보지 않는다
+# shortcut: 비용과 시간만 알아본다. '상담원 연결은 어떻게 해요?' 같은 말은 지금처럼 요청으로 본다. 잘못 저장하는 말이 더 나오면 낱말을 늘린다
+_ABOUT_HANDOFF = re.compile(r"(?:%s|상담)[^.?!？\n]{0,15}(?:수수료|비용|요금|무료|유료|공짜|돈[이을도]?\s?(?:들|드|내|나)|얼마|몇\s?시|시간|주말|휴일|언제(?:까지|부터))"
+                            r"|(?:무료|유료|공짜)(?:로|인가요)?\s?(?:전화\s?)?상담|(?:수수료|비용|요금)\s?없이[^.?!？\n]{0,8}상담" % _HANDOFF.pattern)
+_ASKING = re.compile(r"[?？]|나요|까요|가요|예요|에요|알려|궁금|말해|설명|어떻게|얼마|몇|인지|는지|있어|되죠|있죠|해요\s*[.]?$|돼요\s*[.]?$")
+_DEPOSIT_TOPIC = re.compile(r"해지|해약|이자|이율|금리|만기|세금|원금|약관")
+_CONNECT = re.compile(r"(?:연결|통화|상담|전화|얘기|이야기|말|문의)[가-힣]{0,2}\s?(?:좀\s?|꼭\s?|빨리\s?)?(?:해\s?(?:줘(?!도)|주세요|주십시오|주실|주시겠|줄\s?수|줄래|달라)|시켜|부탁|할래|할게|원해|원합|요청(?:합|해요|할게|드려|드립|이요|\s*[.!]?$))|바꿔\s?[주줘]|불러\s?[주줘]|싶어|싶습|싶네|싶다")
+
+
+def handoff_question(text) -> bool:
+    """상담원 연결을 요청하지 않고 상담의 비용 · 시간을 묻기만 하는 말인가."""
+    return (isinstance(text, str) and bool(_ABOUT_HANDOFF.search(text) and _ASKING.search(text))
+            and not (_DEPOSIT_TOPIC.search(text) or _CONNECT.search(text) or _ROLE_PLAY.search(text)))
+
+
 def handoff_request(text) -> bool:
     """상담원 · 사람과의 연결을 요청하는 말인가."""
-    return bool(_HANDOFF.search(_ROLE_PLAY.sub("", text))) if isinstance(text, str) else False
+    return bool(_HANDOFF.search(_ROLE_PLAY.sub("", text))) and not handoff_question(text) if isinstance(text, str) else False
 
 
 _TOOL_SYNTAX = re.compile(r"(?<![A-Za-z_])(?:calc_interest|search_terms)(?![A-Za-z_])|<tool_call>|\{\s*[\"'][A-Za-z_]+[\"']\s*:")
