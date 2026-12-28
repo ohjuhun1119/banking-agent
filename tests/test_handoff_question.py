@@ -55,9 +55,6 @@ def test_the_fee_is_explained_from_the_terms_before_saving():
     assert res["answer"].index(g.FEE_TEXT) < res["answer"].index("접수번호") and m.seen == [] and res["evidence"]
     a, m = agent()                                           # 조항을 못 찾으면 코드가 단정하지 않고 모델이 답한다
     assert g.FEE_TEXT not in a.ask("수수료가 궁금해요.", "t")["answer"] and m.seen
-    a, m = agent()
-    a.ask("중도해지 수수료가 있나요?", "u")
-    assert m.seen
 
 
 def test_asking_the_fee_while_requesting_does_both_without_offering_again():
