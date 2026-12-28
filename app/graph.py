@@ -87,6 +87,7 @@ FEE_TEXT = ("예금거래 기본약관 제18조에 따르면 이런 경우에 �
 # shortcut: 약관이 바뀌면 이 문구도 다시 확인해야 한다. 약관을 자동으로 갱신하게 되면 원문에서 수수료 조항을 확인하는 시험을 붙인다
 TERMINATION_FEE_TEXT = ("약관에서 중도해지 수수료를 따로 정한 내용은 찾지 못했어요. 대신 중도해지하면 만기까지 둘 때보다 낮은 중도해지 이율로 이자를 계산해서, 받는 이자가 줄어들어요. "
                         "수수료가 정말 없는지는 하나은행 고객센터나 영업점에서 확인해 주세요.")
+FEE_NOTE = "해지 수수료는 약관에서 따로 정한 내용을 찾지 못했어요. 정말 없는지는 하나은행 고객센터나 영업점에서 확인해 주세요."      # 다른 답 뒤에 덧붙일 때
 TERMINATION_FEE = re.compile(r"(?:해지|해약)[^.?!\n]*(?:수수료|위약금|벌금|[페패]널티)|(?:수수료|위약금|벌금|[페패]널티)[^.?!\n]*(?:해지|해약)")
 NOT_TERMINATION_FEE = re.compile(r"이자|이율|금리|세금|세후|일부|위법|재예치|만기\s?(?:해지|후|이후|되|가\s?되|일?에|지나|지난)")      # 함께 물은 것이 있거나 중도해지가 아니다
 RETRY_NOTES = {
@@ -398,7 +399,9 @@ def verbatim_lookup(state: dict) -> str | None:
         return None
     result = next((r for n, r in _turn_tool_results(state) if n == tc.LOOKUP_NAME), {})
     message = result.get("message")
-    return message.strip() if result.get("status") == "ok" and isinstance(message, str) and message.strip() else None
+    if result.get("status") != "ok" or not isinstance(message, str) or not message.strip():
+        return None
+    return message.strip() + ("\n\n" + FEE_NOTE if asks_termination_fee(state) else "")
 
 
 def fee_answer(state: dict) -> tuple[str, str, str] | None:
@@ -549,7 +552,8 @@ def make_agent_node(get_model, scope_gate: bool = True):
             llm.append(spent)
             ai, stripped = sanitize_reply(ai, state)          # 내부 메모를 읽어 준 문장은 먼저 잘라 낸다 (점검 · 재시도 전에)
             problem, detail = check_reply(ai, state)
-            if scope_gate and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
+            # 도구 호출을 글로 쓴 답("calc_interest {...}")은 예금 낱말이 없어도 딴소리가 아니다: 아래에서 다시 시킨다
+            if scope_gate and problem != "syntax" and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
                 # 답에 예금 안내 낱말이 하나도 없다: 입력 규칙을 우회한 딴소리는 다시 시키지 않고 바로 고정 문구로 (검색을 강제로 부르지도 않는다: 근거 카드가 붙으면 안 된다)
                 problem = "off_topic"
                 rejected.append(_rejected_record(problem, detail, ai))
@@ -564,7 +568,7 @@ def make_agent_node(get_model, scope_gate: bool = True):
                 ai, again = sanitize_reply(ai, state)
                 stripped += again
                 second, second_detail = check_reply(ai, state)
-                if scope_gate and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
+                if scope_gate and second != "syntax" and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
                     second = "off_topic"                      # 다시 시킨 답이 딴소리가 됐다
                 if second == "off_topic":
                     rejected.append(_rejected_record(second, second_detail, ai))

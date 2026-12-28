@@ -86,3 +86,24 @@ def test_a_rate_table_called_a_fee_is_not_kept():
 def test_saying_the_fee_is_not_in_the_terms_is_not_sent_back():
     honest = "중도해지 수수료는 약관에서 확인되지 않습니다. 이율은 낮아져요."
     assert answer(MIXED, "예금 안내", honest)[0]["answer"] == honest
+
+
+# ---------- 가입한 지 N개월 + 수수료 (로컬 모델이 도구 호출을 글로 써서 예금 질문이 거절됐다) ----------
+SYNTAX = 'calc_interest {"start_date": "2026-12-28", "termination_date": "2026-09-28"}'
+
+
+@pytest.mark.parametrize("text", ["가입한 지 3개월인데 해지하면 수수료랑 금리가 어떻게 돼요?", "가입한 지 8개월 됐는데 해지하면 수수료하고 이율이 어떻게 되나요?"])
+def test_the_rate_lookup_also_answers_the_fee(text):
+    res, m = ask(text)
+    assert m.seen == [] and res["trace"][0]["name"] == "lookup_termination_rate" and res["answer"].endswith(g.FEE_NOTE)
+
+
+def test_the_rate_lookup_says_nothing_about_a_fee_nobody_asked():
+    assert "수수료" not in ask("가입한 지 3개월인데 해지하면 금리가 어떻게 돼요?")[0]["answer"]
+
+
+def test_a_tool_call_written_as_text_is_retried_not_declined():
+    res, _ = answer("중도해지하면 어떻게 돼요?", SYNTAX, "중도해지하면 이율이 낮아져요.")
+    assert res["answer"] == "중도해지하면 이율이 낮아져요." and res["rejected_replies"][0]["problem"] == "syntax"
+    res, _ = answer("중도해지하면 어떻게 돼요?", SYNTAX)                  # 계속 글로 써도 사용자에게 보이지 않고 딴소리로 거절하지도 않는다
+    assert res["stop_reason"] != "out_of_scope" and "calc_interest" not in res["answer"]
