@@ -17,13 +17,13 @@ def test_the_real_repo_passes_every_gate():
 
 
 def test_a_score_below_the_expected_value_is_reported(monkeypatch):
-    monkeypatch.setattr(ci_gate, "EXPECTED", {"behavior_ok": (42, 46)})
+    monkeypatch.setattr(ci_gate, "EXPECTED", {"behavior_ok": (43, 46)})
     out = " ".join(ci_gate.check_all())
-    assert "behavior_ok" in out and "41" in out and "42" in out
+    assert "behavior_ok" in out and "42" in out and "43" in out
 
 
 def test_skipped_rows_in_the_saved_run_fail_the_gate(tmp_path):
-    data = json.loads((ROOT / "eval" / "runs" / "eval_core_3.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "eval" / "runs" / "eval_core_5.json").read_text(encoding="utf-8"))
     data["rows"][0]["question"] += " (문항 글이 바뀜)"
     copy = tmp_path / "run.json"
     copy.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
