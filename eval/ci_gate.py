@@ -1,7 +1,7 @@
 """CI용 평가 게이트 (모델 · 색인 없이): 평가 수치가 README와 어긋나면 어긋난 항목을 말하고 종료 코드 1.
 
 실행: python eval/ci_gate.py
-기대값은 README의 개발용 수치(eval_core_3, 2026-11-04)다. 바꿀 때는 이유를 커밋 메시지에 남긴다.
+기대값은 README의 개발용 수치(eval_core_5, 2026-12-28)다. 바꿀 때는 이유를 커밋 메시지에 남긴다.
 """
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ import heldout_guard  # noqa: E402
 import heldout_tools  # noqa: E402
 import run_eval  # noqa: E402
 
-RUNS = "eval/runs/eval_core_3.json"
-EXPECTED = {"behavior_ok": (41, 46), "clean": (40, 46), "gold_chunk_in_evidence": (14, 14)}  # (hit, n), README 평가 절
+RUNS = "eval/runs/eval_core_5.json"
+EXPECTED = {"behavior_ok": (42, 46), "clean": (41, 46), "gold_chunk_in_evidence": (14, 14)}  # (hit, n), README 평가 절
 EXPECTED_PROBES = 12  # 지어낸 값 흉내 개수: 0개를 통과로 보지 않으려는 확인
 
 
