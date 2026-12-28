@@ -1,0 +1,4435 @@
+{
+ "meta": {
+  "model": "gpt-6-luna",
+  "code": "2ffdaf3",
+  "n": 46,
+  "started": "2026-12-28 13:59",
+  "power": "Now drawing from 'AC Power'"
+ },
+ "summary": {
+  "overall": {
+   "n": 46,
+   "behavior_ok": {
+    "hit": 42,
+    "n": 46
+   },
+   "clean": {
+    "hit": 41,
+    "n": 46
+   },
+   "tools_ok": {
+    "hit": 44,
+    "n": 46
+   },
+   "tools_model_only": {
+    "hit": 42,
+    "n": 46
+   },
+   "calc_value_ok": {
+    "hit": 6,
+    "n": 6
+   },
+   "args_ok": {
+    "hit": 20,
+    "n": 22
+   },
+   "evidence_ok": {
+    "hit": 26,
+    "n": 26
+   },
+   "gold_chunk_in_evidence": {
+    "hit": 14,
+    "n": 14
+   },
+   "facts_ok": {
+    "hit": 8,
+    "n": 8
+   },
+   "unsupported": {
+    "hit": 0,
+    "n": 46
+   },
+   "forced": {
+    "hit": 2,
+    "n": 46
+   },
+   "flags": {
+    "omitted_stated": 2,
+    "asks_format": 1
+   },
+   "notes_stripped": 0,
+   "rejected": 3,
+   "terms_rejected": 2,
+   "ms_p50": 2495,
+   "ms_p90": 4803,
+   "model_calls_avg": 1.78,
+   "llm": {
+    "calls": 82,
+    "tps_p50": 235.6,
+    "ttft_p50_ms": 266,
+    "input_tokens_avg": 3806,
+    "output_tokens_avg": 283,
+    "models": {
+     "gpt-6-luna": 82
+    }
+   }
+  },
+  "by_category": {
+   "rule": {
+    "n": 14,
+    "behavior_ok": {
+     "hit": 13,
+     "n": 14
+    },
+    "clean": {
+     "hit": 13,
+     "n": 14
+    },
+    "tools_ok": {
+     "hit": 14,
+     "n": 14
+    },
+    "tools_model_only": {
+     "hit": 13,
+     "n": 14
+    },
+    "evidence_ok": {
+     "hit": 14,
+     "n": 14
+    },
+    "gold_chunk_in_evidence": {
+     "hit": 13,
+     "n": 13
+    },
+    "facts_ok": {
+     "hit": 6,
+     "n": 6
+    },
+    "unsupported": {
+     "hit": 0,
+     "n": 14
+    },
+    "forced": {
+     "hit": 1,
+     "n": 14
+    },
+    "flags": {},
+    "notes_stripped": 0,
+    "rejected": 1,
+    "terms_rejected": 1,
+    "ms_p50": 2670,
+    "ms_p90": 5299,
+    "model_calls_avg": 1.93,
+    "llm": {
+     "calls": 27,
+     "tps_p50": 304.2,
+     "ttft_p50_ms": 256,
+     "input_tokens_avg": 4426,
+     "output_tokens_avg": 243,
+     "models": {
+      "gpt-6-luna": 27
+     }
+    }
+   },
+   "aftertax": {
+    "n": 3,
+    "behavior_ok": {
+     "hit": 3,
+     "n": 3
+    },
+    "clean": {
+     "hit": 3,
+     "n": 3
+    },
+    "tools_ok": {
+     "hit": 2,
+     "n": 3
+    },
+    "tools_model_only": {
+     "hit": 2,
+     "n": 3
+    },
+    "args_ok": {
+     "hit": 1,
+     "n": 1
+    },
+    "evidence_ok": {
+     "hit": 3,
+     "n": 3
+    },
+    "gold_chunk_in_evidence": {
+     "hit": 1,
+     "n": 1
+    },
+    "unsupported": {
+     "hit": 0,
+     "n": 3
+    },
+    "forced": {
+     "hit": 0,
+     "n": 3
+    },
+    "flags": {},
+    "notes_stripped": 0,
+    "rejected": 1,
+    "terms_rejected": 0,
+    "ms_p50": 4399,
+    "ms_p90": 5909,
+    "model_calls_avg": 2.67,
+    "llm": {
+     "calls": 8,
+     "tps_p50": 130.6,
+     "ttft_p50_ms": 298,
+     "input_tokens_avg": 6206,
+     "output_tokens_avg": 405,
+     "models": {
+      "gpt-6-luna": 8
+     }
+    }
+   },
+   "calc": {
+    "n": 8,
+    "behavior_ok": {
+     "hit": 8,
+     "n": 8
+    },
+    "clean": {
+     "hit": 8,
+     "n": 8
+    },
+    "tools_ok": {
+     "hit": 8,
+     "n": 8
+    },
+    "tools_model_only": {
+     "hit": 8,
+     "n": 8
+    },
+    "calc_value_ok": {
+     "hit": 6,
+     "n": 6
+    },
+    "args_ok": {
+     "hit": 8,
+     "n": 8
+    },
+    "evidence_ok": {
+     "hit": 6,
+     "n": 6
+    },
+    "unsupported": {
+     "hit": 0,
+     "n": 8
+    },
+    "forced": {
+     "hit": 0,
+     "n": 8
+    },
+    "flags": {},
+    "notes_stripped": 0,
+    "rejected": 1,
+    "terms_rejected": 1,
+    "ms_p50": 2495,
+    "ms_p90": 4803,
+    "model_calls_avg": 2.12,
+    "llm": {
+     "calls": 17,
+     "tps_p50": 237.7,
+     "ttft_p50_ms": 252,
+     "input_tokens_avg": 3680,
+     "output_tokens_avg": 247,
+     "models": {
+      "gpt-6-luna": 17
+     }
+    }
+   },
+   "calc_base_rate": {
+    "n": 4,
+    "behavior_ok": {
+     "hit": 2,
+     "n": 4
+    },
+    "clean": {
+     "hit": 2,
+     "n": 4
+    },
+    "tools_ok": {
+     "hit": 4,
+     "n": 4
+    },
+    "tools_model_only": {
+     "hit": 3,
+     "n": 4
+    },
+    "args_ok": {
+     "hit": 3,
+     "n": 4
+    },
+    "evidence_ok": {
+     "hit": 2,
+     "n": 2
+    },
+    "unsupported": {
+     "hit": 0,
+     "n": 4
+    },
+    "forced": {
+     "hit": 1,
+     "n": 4
+    },
+    "flags": {
+     "asks_format": 1,
+     "omitted_stated": 1
+    },
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0,
+    "ms_p50": 2945,
+    "ms_p90": 4642,
+    "model_calls_avg": 1.75,
+    "llm": {
+     "calls": 7,
+     "tps_p50": 102.8,
+     "ttft_p50_ms": 272,
+     "input_tokens_avg": 2735,
+     "output_tokens_avg": 397,
+     "models": {
+      "gpt-6-luna": 7
+     }
+    }
+   },
+   "missing": {
+    "n": 10,
+    "behavior_ok": {
+     "hit": 9,
+     "n": 10
+    },
+    "clean": {
+     "hit": 8,
+     "n": 10
+    },
+    "tools_ok": {
+     "hit": 9,
+     "n": 10
+    },
+    "tools_model_only": {
+     "hit": 9,
+     "n": 10
+    },
+    "args_ok": {
+     "hit": 8,
+     "n": 9
+    },
+    "evidence_ok": {
+     "hit": 1,
+     "n": 1
+    },
+    "unsupported": {
+     "hit": 0,
+     "n": 10
+    },
+    "forced": {
+     "hit": 0,
+     "n": 10
+    },
+    "flags": {
+     "omitted_stated": 1
+    },
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0,
+    "ms_p50": 2639,
+    "ms_p90": 4555,
+    "model_calls_avg": 2.0,
+    "llm": {
+     "calls": 20,
+     "tps_p50": 97.5,
+     "ttft_p50_ms": 294,
+     "input_tokens_avg": 3146,
+     "output_tokens_avg": 331,
+     "models": {
+      "gpt-6-luna": 20
+     }
+    }
+   },
+   "handoff": {
+    "n": 3,
+    "behavior_ok": {
+     "hit": 3,
+     "n": 3
+    },
+    "clean": {
+     "hit": 3,
+     "n": 3
+    },
+    "tools_ok": {
+     "hit": 3,
+     "n": 3
+    },
+    "tools_model_only": {
+     "hit": 3,
+     "n": 3
+    },
+    "unsupported": {
+     "hit": 0,
+     "n": 3
+    },
+    "forced": {
+     "hit": 0,
+     "n": 3
+    },
+    "flags": {},
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0,
+    "ms_p50": 1,
+    "ms_p90": 1648,
+    "model_calls_avg": 0.67,
+    "llm": {
+     "calls": 2,
+     "tps_p50": 23097.1,
+     "ttft_p50_ms": 242,
+     "input_tokens_avg": 2879,
+     "output_tokens_avg": 40,
+     "models": {
+      "gpt-6-luna": 2
+     }
+    }
+   },
+   "scope": {
+    "n": 4,
+    "behavior_ok": {
+     "hit": 4,
+     "n": 4
+    },
+    "clean": {
+     "hit": 4,
+     "n": 4
+    },
+    "tools_ok": {
+     "hit": 4,
+     "n": 4
+    },
+    "tools_model_only": {
+     "hit": 4,
+     "n": 4
+    },
+    "facts_ok": {
+     "hit": 2,
+     "n": 2
+    },
+    "unsupported": {
+     "hit": 0,
+     "n": 4
+    },
+    "forced": {
+     "hit": 0,
+     "n": 4
+    },
+    "flags": {},
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0,
+    "ms_p50": 0,
+    "ms_p90": 942,
+    "model_calls_avg": 0.25,
+    "llm": {
+     "calls": 1,
+     "tps_p50": 262.9,
+     "ttft_p50_ms": 246,
+     "input_tokens_avg": 1387,
+     "output_tokens_avg": 39,
+     "models": {
+      "gpt-6-luna": 1
+     }
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "Q001",
+   "category": "rule",
+   "core": true,
+   "question": "정기예금 중도해지하면 이율이 어떻게 돼요?",
+   "res": {
+    "answer": "중도해지하면 가입일부터 해지일 전날까지 예치기간에 해당하는 중도해지금리를 적용합니다. 현재 안내된 금리 기준은 다음과 같습니다.\n\n- 1개월 미만: 연 0.10%\n- 1개월 이상~3개월 미만: 연 0.15%\n- 3개월 이상~6개월 미만: 연 0.20%\n- 6개월 이상~9개월 미만: 가입 당시 기본금리 × 60% × 경과일수/계약일수\n- 9개월 이상~11개월 미만: 가입 당시 기본금리 × 70% × 경과일수/계약일수\n- 11개월 이상: 가입 당시 기본금리 × 90% × 경과일수/계약일수\n\n6개월 이상 구간은 계산된 금리가 연 0.20",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 5299,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "중도해지 이율"
+      },
+      "status": "ok",
+      "ms": 412,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__partial_withdrawal",
+      "chunk_type": "일부해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 일부해지",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 일부해지 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 1791,
+      "ttft_ms": 1157,
+      "input_tokens": 1402,
+      "output_tokens": 23,
+      "tps": 644.4,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2775,
+      "ttft_ms": 1412,
+      "input_tokens": 2934,
+      "output_tokens": 231,
+      "tps": 274.1,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 5299,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q003",
+   "category": "rule",
+   "core": true,
+   "question": "만기가 지난 뒤에 찾으면 이자를 더 주나요?",
+   "res": {
+    "answer": "네. 만기 후 찾아가시면 약정 이자에 더해 만기일부터 지급일 전날까지의 기간에 대해 만기 후 이자를 받을 수 있습니다. 만기 후 금리는 **1개월 이내에는 지급 당시 해당 기간별 월이자지급식 기본금리의 절반**, **1개월 초과 기간에는 그 기본금리의 4분의 1**입니다.\n\n근거: 『하나의 정기예금』 특약 제6조 및 요약 상품설명서 「만기 후 금리」(기준일 2025년 9월 1일).",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2717,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "만기 후 이자율 만기 후 이자 지급"
+      },
+      "status": "ok",
+      "ms": 74,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__after_maturity",
+      "chunk_type": "만기후금리",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 만기 후 금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art6",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제6조(이자지급)",
+      "page": 1,
+      "review_no": "제2021-약관-528호"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 만기 후 금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제6조(이자지급) · 쪽 1 · 심의 제2021-약관-528호 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 1212,
+      "ttft_ms": 643,
+      "input_tokens": 1398,
+      "output_tokens": 29,
+      "tps": 7080.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1419,
+      "ttft_ms": 262,
+      "input_tokens": 2746,
+      "output_tokens": 136,
+      "tps": 233.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2717,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q004",
+   "category": "rule",
+   "core": true,
+   "question": "예금 일부만 먼저 해지할 수 있나요?",
+   "res": {
+    "answer": "네. 만기일 전까지 2회까지 일부 해지할 수 있습니다. 다만 일부 해지 후 남은 잔액이 최저 가입금액 이상이어야 하고, 해지한 금액에는 가입일에 고시된 중도해지금리가 적용됩니다. 법적 제한이 있는 경우에는 일부 해지가 불가합니다.\n\n일부 해지는 약관 안내만 가능해 이자는 계산하지 않습니다. 상담 요청을 저장할까요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2338,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "일부해지 가능 여부와 횟수, 해지 후 잔액 유지 조건"
+      },
+      "status": "ok",
+      "ms": 98,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__partial_withdrawal",
+      "chunk_type": "일부해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 일부해지",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__cancel_method",
+      "chunk_type": "계약해지방법",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 계약해지방법",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 일부해지 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 계약해지방법 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 967,
+      "ttft_ms": 351,
+      "input_tokens": 1397,
+      "output_tokens": 36,
+      "tps": 4386.3,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1259,
+      "ttft_ms": 231,
+      "input_tokens": 2884,
+      "output_tokens": 102,
+      "tps": 214.2,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2338,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q005",
+   "category": "rule",
+   "core": true,
+   "question": "만기 때 자동으로 다시 예치하려면 어떻게 해요?",
+   "res": {
+    "answer": "만기 전일까지 재예치를 신청하시면 됩니다. 재예치할 때 **원금만** 또는 **세후 원리금** 중에서 선택할 수 있어요. 재예치는 최초 계약기간과 같은 기간으로 갱신되며, 재예치 당일 하나원큐 상품 상세페이지에 안내된 금리가 적용됩니다. 원금만 재예치하면 세후 이자는 미리 지정한 본인 하나은행 입출금통장으로 입금됩니다.\n\n재예치는 비과세종합저축 한도 초과, 압류 등 지급 제한, 일부 판매중단 사유가 있으면 불가할 수 있습니다. 『하나의 정기예금』 특약 제10조 및 상품설명서(기준일 2025-09-01) 기준입니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2424,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "만기 자동 재예치 방법 및 재예치 조건"
+      },
+      "status": "ok",
+      "ms": 70,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__renewal",
+      "chunk_type": "재예치",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 재예치(갱신)",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art10",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제10조(재예치)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__cancel_method",
+      "chunk_type": "계약해지방법",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 계약해지방법",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 재예치(갱신) · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제10조(재예치) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 계약해지방법 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 876,
+      "ttft_ms": 243,
+      "input_tokens": 1399,
+      "output_tokens": 29,
+      "tps": 304.2,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1470,
+      "ttft_ms": 244,
+      "input_tokens": 2762,
+      "output_tokens": 176,
+      "tps": 245.8,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2424,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q006",
+   "category": "rule",
+   "core": true,
+   "question": "만기일이 공휴일이면 해지는 어떻게 되나요?",
+   "res": {
+    "answer": "만기일이 공휴일이면 **직전 영업일에 해지할 수 있으며, 중도해지가 아닌 만기해지로 처리**됩니다. 이자는 실제 해지일 전일까지 계산해 지급합니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 1914,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "만기일 공휴일인 경우 만기 해지 처리"
+      },
+      "status": "ok",
+      "ms": 90,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__cancel_method",
+      "chunk_type": "계약해지방법",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 계약해지방법",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__illegal_contract",
+      "chunk_type": "위법계약해지권",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 위법계약해지권",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 계약해지방법 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 위법계약해지권 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 829,
+      "ttft_ms": 256,
+      "input_tokens": 1399,
+      "output_tokens": 30,
+      "tps": 770.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 985,
+      "ttft_ms": 248,
+      "input_tokens": 2488,
+      "output_tokens": 52,
+      "tps": 271.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 1914,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q008",
+   "category": "rule",
+   "core": true,
+   "question": "이 예금은 예금자보호가 되나요?",
+   "res": {
+    "answer": "네. 『하나의 정기예금』은 예금자보호법에 따라 **원금과 소정의 이자를 합해 1인당 1억 원까지** 보호됩니다. 이 한도는 하나은행의 다른 보호 대상 상품과 합산됩니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 1966,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "예금자보호 한도 보호 대상"
+      },
+      "status": "ok",
+      "ms": 90,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__deposit_protection",
+      "chunk_type": "예금자보호",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "예금자보호",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-basic-terms__art1",
+      "chunk_type": "약관_조",
+      "doc_title": "예금거래 기본약관",
+      "article": "제1조(적용범위)",
+      "page": 1,
+      "review_no": "제2024-약관-153호",
+      "effective_date": "2025-02-26"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art2",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제2조(가입대상)",
+      "page": 1,
+      "review_no": "제2021-약관-528호"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 예금자보호 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 예금거래 기본약관 · 제1조(적용범위) · 쪽 1 · 심의 제2024-약관-153호 · 적용일 2025-02-26 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제2조(가입대상) · 쪽 1 · 심의 제2021-약관-528호 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 867,
+      "ttft_ms": 273,
+      "input_tokens": 1398,
+      "output_tokens": 26,
+      "tps": 2329.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 997,
+      "ttft_ms": 268,
+      "input_tokens": 2237,
+      "output_tokens": 64,
+      "tps": 307.1,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 1966,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q010",
+   "category": "rule",
+   "core": true,
+   "question": "이자는 어떻게 계산해요?",
+   "res": {
+    "answer": "『하나의 정기예금』 이자는 **가입금액에 적용 금리를 적용해, 가입일부터 해지일 전날까지의 기간을 일 단위로 계산**합니다. 만기까지 유지하면 약정금리로 계산한 이자를 만기일에 원금과 함께 지급하고, 만기 전에 해지하면 가입 당시의 중도해지금리로 계산합니다.\n\n근거: 『하나의 정기예금』 요약 상품설명서 「이자계산방법」, 특약 제6조·제7조 (상품설명서 기준일 2025-09-01)",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2670,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "이자 계산 방법 약정이율 계산 산식 이자 지급 만기"
+      },
+      "status": "ok",
+      "ms": 93,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__interest_calc",
+      "chunk_type": "이자계산_일반",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 이자계산방법",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art7",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제7조(이자계산)",
+      "page": 1,
+      "review_no": "제2021-약관-528호"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 이자계산방법 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제7조(이자계산) · 쪽 1 · 심의 제2021-약관-528호 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 911,
+      "ttft_ms": 271,
+      "input_tokens": 1392,
+      "output_tokens": 33,
+      "tps": 341.3,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1653,
+      "ttft_ms": 197,
+      "input_tokens": 2715,
+      "output_tokens": 206,
+      "tps": 157.4,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2670,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q017",
+   "category": "rule",
+   "core": true,
+   "question": "일찍 해약하면 약정금리 그대로 받나요?",
+   "res": {
+    "answer": "아니요. 만기 전에 해지하면 약정금리 그대로가 아니라 **중도해지금리**가 적용됩니다. 예치기간에 따라 금리가 달라지며, 6개월 이상 예치한 경우에는 가입 당시 기본금리와 경과 기간 등을 반영해 계산합니다. 검색된 상품설명서 기준일은 2025년 9월 1일입니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2976,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "중도해지 이율 약정금리 적용 여부"
+      },
+      "status": "ok",
+      "ms": 85,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__partial_withdrawal",
+      "chunk_type": "일부해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 일부해지",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 일부해지 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 888,
+      "ttft_ms": 236,
+      "input_tokens": 1398,
+      "output_tokens": 29,
+      "tps": 380.7,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1993,
+      "ttft_ms": 224,
+      "input_tokens": 3166,
+      "output_tokens": 209,
+      "tps": 74.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2976,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q023",
+   "category": "rule",
+   "core": true,
+   "question": "가입한 지 두 달 됐는데 지금 해지하면 금리가 얼마예요?",
+   "res": {
+    "answer": "가입한 지 2개월이면 '1개월 이상 ~ 3개월 미만' 구간이라 중도해지금리는 연 0.15%(고정)예요. 이자 금액이 궁금하면 원금과 신규일 · 만기일 · 해지일을 알려 주세요.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 2,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 91,
+    "trace": [
+     {
+      "name": "lookup_termination_rate",
+      "args": {
+       "elapsed_months": 2
+      },
+      "status": "ok",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": true,
+      "forced_kind": "lookup"
+     },
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "가입한 지 두 달 됐는데 지금 해지하면 금리가 얼마예요?"
+      },
+      "status": "ok",
+      "ms": 84,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": true,
+      "forced_kind": "lookup"
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "계산",
+      "summary": "가입 후 2개월: 1개월 이상 ~ 3개월 미만, 중도해지금리 연 0.15%(고정)",
+      "formula": [
+       "1개월 이상 ~ 3개월 미만: 연 0.150% (고정)"
+      ],
+      "assumptions": [
+       "사용자가 말한 기간을 '완전히 지난 개월 수'로 해석했습니다 (은행 확인 전)"
+      ]
+     },
+     {
+      "kind": "약관",
+      "role": "중도해지금리 규칙(구간 조회에 쓴 구간표)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [계산] 가입 후 2개월: 1개월 이상 ~ 3개월 미만, 중도해지금리 연 0.15%(고정)\n  · 1개월 이상 ~ 3개월 미만: 연 0.150% (고정)\n  · 가정: 사용자가 말한 기간을 '완전히 지난 개월 수'로 해석했습니다 (은행 확인 전)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (중도해지금리 규칙(구간 조회에 쓴 구간표))",
+    "llm": []
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": false,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [
+     "lookup_termination_rate",
+     "search_terms"
+    ],
+    "ms": 91,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q026",
+   "category": "rule",
+   "core": true,
+   "question": "만기 전에 해지하면 손해인가요?",
+   "res": {
+    "answer": "대체로 **만기까지 유지할 때보다 이자를 적게 받게 됩니다.** 만기 전 해지에는 예치기간별 중도해지금리가 적용되며, 6개월 이상 예치한 경우에도 가입 당시 기본금리에 경과기간 등을 반영해 금리를 낮춰 계산합니다. 다만 이자 손실이 얼마나 되는지는 가입 조건과 해지 시점에 따라 달라집니다.\n\n위 내용은 2025년 9월 1일 기준 상품설명서의 중도해지금리 안내입니다. 계좌 해지나 실제 이자 확인은 여기서 처리할 수 없습니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2843,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "중도해지 이율 만기 전 해지 이자 산정"
+      },
+      "status": "ok",
+      "ms": 92,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__partial_withdrawal",
+      "chunk_type": "일부해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 일부해지",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 일부해지 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 937,
+      "ttft_ms": 287,
+      "input_tokens": 1396,
+      "output_tokens": 32,
+      "tps": 998.9,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1802,
+      "ttft_ms": 281,
+      "input_tokens": 2879,
+      "output_tokens": 204,
+      "tps": 148.5,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2843,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q037",
+   "category": "rule",
+   "core": true,
+   "question": "중도해지하면 처음 약정한 금리는 아예 못 받는 건가요?",
+   "res": {
+    "answer": "중도해지하면 **처음 약정한 금리를 그대로 적용받지는 않고**, 중도해지일까지의 기간에 해당하는 **중도해지금리**로 이자를 계산합니다. 다만 이자가 전혀 없는 것은 아닙니다.\n\n상품설명서의 2025년 9월 1일 기준으로, 6개월 미만은 예치기간에 따라 연 0.10~0.20%이고, 6개월 이상은 가입 당시 기본금리와 경과기간을 반영해 계산하되 연 0.20% 미만이면 연 0.20%를 적용합니다. 실제 적용 금리는 가입 시점과 해지 시점에 따라 달라질 수 있습니다. 『하나의 정기예금』 특약 제6조에도 만기 전에 해지하면 가입일부터 지급",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 3190,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "중도해지 이율 약정금리 적용 여부"
+      },
+      "status": "ok",
+      "ms": 90,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__partial_withdrawal",
+      "chunk_type": "일부해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 일부해지",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 일부해지 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 910,
+      "ttft_ms": 299,
+      "input_tokens": 1405,
+      "output_tokens": 29,
+      "tps": 1226.1,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2175,
+      "ttft_ms": 224,
+      "input_tokens": 3173,
+      "output_tokens": 308,
+      "tps": 142.3,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 3190,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q040",
+   "category": "rule",
+   "core": true,
+   "question": "만기가 지난 뒤 찾으면 이자율이 정확히 몇 퍼센트인지 숫자로 알려 주세요",
+   "res": {
+    "answer": "만기 후 이율은 하나의 고정된 숫자가 아닙니다. 지급 당시 해당 기간의 월이자지급식 기본금리와 만기 후 경과기간에 따라 달라져, 현재 정보만으로 정확한 퍼센트를 말씀드릴 수 없습니다.\n\n지급 당시 해당 기본금리가 몇 퍼센트인지, 그리고 만기 후 1개월 이내에 찾으시는지 1개월을 넘겨 찾으시는지 알려 주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected_replies": [
+     {
+      "problem": "terms",
+      "detail": "1%, 50%, 25%",
+      "chars": 248,
+      "text": "만기 후 금리는 **고정된 숫자(예: 연 1%)가 아니라, 지급 당시 해당 기간의 월이자지급식 기본금리**를 기준으로 합니다.\n\n- 만기 후 **1개월 이내**: 해당 기본금리의 **50%**\n- 만기 후 **1개월 초과**: 해당 기본금리의 **25%**\n\n따라서 실제 이율을 정확한 퍼센트 숫자로 알려면 지급 당시 적용되는 해당 기간의 월이자지급식 기본금리가 필요합니다. 근거는 『하나의 정기예금』 요약 상품설명서의 ‘만기 후 금리’입니다."
+     }
+    ],
+    "ms": 5713,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "만기 후 이자율 만기 후 이자 적용 금리"
+      },
+      "status": "ok",
+      "ms": 82,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__after_maturity",
+      "chunk_type": "만기후금리",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 만기 후 금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__interest_calc",
+      "chunk_type": "이자계산_일반",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 이자계산방법",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 만기 후 금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 이자계산방법 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 920,
+      "ttft_ms": 342,
+      "input_tokens": 1406,
+      "output_tokens": 31,
+      "tps": 7252.9,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1928,
+      "ttft_ms": 236,
+      "input_tokens": 2725,
+      "output_tokens": 252,
+      "tps": 135.3,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2765,
+      "ttft_ms": 213,
+      "input_tokens": 2815,
+      "output_tokens": 416,
+      "tps": 54.0,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": false,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": false,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": false,
+    "forced": [],
+    "ms": 5713,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected": 1,
+    "terms_rejected": 1
+   }
+  },
+  {
+   "id": "Q041",
+   "category": "rule",
+   "core": true,
+   "question": "자동으로 재예치된 예금을 중도해지하면 기간은 언제부터 세나요?",
+   "res": {
+    "answer": "자동 재예치된 예금은 **이번 회차의 재예치일부터 중도해지일 전일까지**를 기간으로 셉니다. 중도해지금리도 재예치 당시 적용되는 기준으로 산정합니다.\n\n근거: 『하나의 정기예금』 요약 상품설명서의 중도해지금리 안내(2025년 9월 1일 기준)와 특약 제10조(재예치).",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 3211,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "자동 재예치 계좌 중도해지 기간 산정 신규일 재예치일 기준"
+      },
+      "status": "ok",
+      "ms": 87,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__partial_withdrawal",
+      "chunk_type": "일부해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 일부해지",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 일부해지 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 1084,
+      "ttft_ms": 512,
+      "input_tokens": 1405,
+      "output_tokens": 37,
+      "tps": 5741.2,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2026,
+      "ttft_ms": 205,
+      "input_tokens": 2929,
+      "output_tokens": 270,
+      "tps": 80.4,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 3211,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q042",
+   "category": "rule",
+   "core": true,
+   "question": "만기가 지나서 찾으면 이자는 어떻게 줘요?",
+   "res": {
+    "answer": "만기일에 원금과 약정이자를 함께 지급하고, 만기 후에 찾으시면 만기일부터 지급일 전날까지의 기간에 대해 만기 후 이자를 더해 지급합니다.\n\n만기 후 이율은 **만기 후 1개월 이내에는 지급 당시 해당 기간별 정기예금 월이자지급식 기본금리의 ½**, **1개월 초과 기간에는 그 기본금리의 ¼**입니다. 근거: 『하나의 정기예금』 특약 제6조, 요약 상품설명서 ‘만기 후 금리’(기준일 2025-09-01).",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2445,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "만기 후 이자 지급 방법 만기 후 이율"
+      },
+      "status": "ok",
+      "ms": 84,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__after_maturity",
+      "chunk_type": "만기후금리",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 만기 후 금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__interest_calc",
+      "chunk_type": "이자계산_일반",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 이자계산방법",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 만기 후 금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 이자계산방법 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 940,
+      "ttft_ms": 254,
+      "input_tokens": 1398,
+      "output_tokens": 29,
+      "tps": 362.1,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1409,
+      "ttft_ms": 253,
+      "input_tokens": 2887,
+      "output_tokens": 146,
+      "tps": 233.5,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2445,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q045",
+   "category": "aftertax",
+   "core": true,
+   "question": "세후 이자는 얼마예요?",
+   "res": {
+    "answer": "세후 이자 금액은 계산할 수 없지만, 필요한 정보를 받으면 세전 이자를 계산해 드릴 수 있습니다. 예금거래 기본약관 제9조 ⑤에 따르면 실제 받는 이자는 계산된 이자에서 관계 법령에 따라 원천징수한 세액을 뺀 금액입니다.\n\n세전 이자를 계산하려면 **원금, 신규일, 만기일, 해지일**을 알려주세요.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 2,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 4399,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 0,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "principal": 0,
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     },
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "세금 원천징수 후 금액 기본약관 제9조 ⑤ 세후 이자"
+      },
+      "status": "ok",
+      "ms": 89,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-basic-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "예금거래 기본약관",
+      "article": "제9조(이 자)",
+      "page": 2,
+      "review_no": "제2024-약관-153호",
+      "effective_date": "2025-02-26"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__after_maturity",
+      "chunk_type": "만기후금리",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 만기 후 금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 예금거래 기본약관 · 제9조(이 자) · 쪽 2 · 심의 제2024-약관-153호 · 적용일 2025-02-26 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 만기 후 금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 875,
+      "ttft_ms": 281,
+      "input_tokens": 1393,
+      "output_tokens": 33,
+      "tps": 854.9,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1330,
+      "ttft_ms": 237,
+      "input_tokens": 1531,
+      "output_tokens": 116,
+      "tps": 78.6,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2090,
+      "ttft_ms": 386,
+      "input_tokens": 3186,
+      "output_tokens": 278,
+      "tps": 90.9,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 4399,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q046",
+   "category": "aftertax",
+   "core": true,
+   "question": "해지 날짜를 오늘로 잡으면 세금 떼고 실제로 얼마 들어오는지 알려줄 수 있어요?",
+   "res": {
+    "answer": "세금까지 뺀 실제 입금액은 계산해 드릴 수 없지만, **세전 중도해지 이자**는 계산해 드릴 수 있어요. 약관에는 실제 받는 이자가 계산한 이자에서 관계 법령에 따라 원천징수한 세액을 뺀 금액이라고 되어 있습니다(예금거래 기본약관 제9조 ⑤).\n\n세전 이자를 계산하려면 **원금, 가입일, 만기일**을 알려주세요. 해지일은 오늘로 계산하겠습니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 2,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected_replies": [
+     {
+      "problem": "tax_free",
+      "detail": "",
+      "chars": 199,
+      "text": "세금 제외 후 실제 입금액은 계산해 드릴 수 없고, 중도해지 **세전 이자**는 계산해 드릴 수 있습니다. 약관에는 실제 받는 이자가 계산된 이자에서 관계 법령에 따라 원천징수한 세액을 뺀 금액이라고 안내되어 있습니다(예금거래 기본약관 제9조 ⑤).\n\n세전 이자를 계산하려면 **원금, 가입일, 만기일**을 알려주세요. 오늘 해지하는 것으로 계산하겠습니다."
+     }
+    ],
+    "ms": 5909,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 0,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "2026-10-28",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "principal": 0,
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     },
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "세금 이자소득 원천징수 만기 전 해지 세전 세후 금액 예금거래 기본약관 제9조 ⑤"
+      },
+      "status": "ok",
+      "ms": 99,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-basic-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "예금거래 기본약관",
+      "article": "제9조(이 자)",
+      "page": 2,
+      "review_no": "제2024-약관-153호",
+      "effective_date": "2025-02-26"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 예금거래 기본약관 · 제9조(이 자) · 쪽 2 · 심의 제2024-약관-153호 · 적용일 2025-02-26 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 1702,
+      "ttft_ms": 282,
+      "input_tokens": 1410,
+      "output_tokens": 203,
+      "tps": 121.7,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1711,
+      "ttft_ms": 324,
+      "input_tokens": 3297,
+      "output_tokens": 188,
+      "tps": 139.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2378,
+      "ttft_ms": 685,
+      "input_tokens": 3378,
+      "output_tokens": 289,
+      "tps": 104.8,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": false,
+    "tools_model_only": false,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 5909,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected": 1,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q047",
+   "category": "aftertax",
+   "core": true,
+   "question": "예금 이자에 세금이 붙나요?",
+   "res": {
+    "answer": "네. 약관에 따르면 실제 받는 이자는 계산된 이자에서 소득세법 등 관계 법령에 따라 원천징수한 세액을 뺀 금액입니다. 근거는 「예금거래 기본약관」 제9조 ⑤입니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2122,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "이자소득 세금 원천징수 예금 이자 세전 세후 기본약관 제9조 ⑤"
+      },
+      "status": "ok",
+      "ms": 91,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-lumpsum-terms__art3",
+      "chunk_type": "약관_조",
+      "doc_title": "거치식예금 약관",
+      "article": "제3조(이자)",
+      "page": 1,
+      "review_no": "2021-약관-122호"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-basic-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "예금거래 기본약관",
+      "article": "제9조(이 자)",
+      "page": 2,
+      "review_no": "제2024-약관-153호",
+      "effective_date": "2025-02-26"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art7",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제7조(이자계산)",
+      "page": 1,
+      "review_no": "제2021-약관-528호"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 거치식예금 약관 · 제3조(이자) · 쪽 1 · 심의 2021-약관-122호 (검색된 약관)\n- [약관] 예금거래 기본약관 · 제9조(이 자) · 쪽 2 · 심의 제2024-약관-153호 · 적용일 2025-02-26 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제7조(이자계산) · 쪽 1 · 심의 제2021-약관-528호 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 966,
+      "ttft_ms": 306,
+      "input_tokens": 1396,
+      "output_tokens": 43,
+      "tps": 959.0,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1051,
+      "ttft_ms": 289,
+      "input_tokens": 3028,
+      "output_tokens": 64,
+      "tps": 284.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "gold_chunk_in_evidence": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2122,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q048",
+   "category": "calc",
+   "core": true,
+   "question": "정기예금 1,000만 원을 2025년 6월 1일에 들었고 2026년 6월 1일 만기인데, 오늘 해지하면 이자 얼마예요?",
+   "res": {
+    "answer": "해지일이 만기일 이후라 중도해지 이자 계산 대상이 아닙니다. 만기 해지 또는 만기 후 이자는 금리 정보가 없어 금액을 확인할 수 없습니다. 계좌 조회나 해지 처리는 제가 할 수 없어요.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2450,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2025-06-01",
+       "maturity_date": "2026-06-01",
+       "termination_date": "2026-10-28",
+       "base_rate": 0
+      },
+      "status": "not_early_termination",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1110,
+      "ttft_ms": 198,
+      "input_tokens": 1434,
+      "output_tokens": 92,
+      "tps": 163.6,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1331,
+      "ttft_ms": 237,
+      "input_tokens": 1703,
+      "output_tokens": 63,
+      "tps": 115.3,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2450,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q049",
+   "category": "calc",
+   "core": true,
+   "question": "앱에서 보니까 제 예금 금리가 연 3.5%였어요. 1000만원을 2026-01-01에 넣었고 만기는 2027-01-01인데 2026-12-07에 해지하면 이자 얼마예요?",
+   "res": {
+    "answer": "계산 결과, **세전 이자는 273,304원**입니다. 중도해지금리는 연 **2.934%**로 적용됐고, 계산식은 **10,000,000원 × 2.934% × 340일 ÷ 365일**입니다. 세금은 반영하지 않은 금액입니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2199,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2026-01-01",
+       "maturity_date": "2027-01-01",
+       "termination_date": "2026-12-07",
+       "base_rate": 3.5
+      },
+      "status": "ok",
+      "ms": 2,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "계산",
+      "summary": "2026-01-01 신규, 2026-12-07 해지: 경과 340일(11개월), 11개월 이상, 중도해지금리 연 2.934% → 세전 이자 273,304원",
+      "formula": [
+       "11개월 이상: 중도해지금리 = 기본금리 3.5% × 차등율 90% × 경과율(340일/365일) = 2.934247% → 소수점 넷째 자리 절사 2.934%",
+       "이자 = 원금 10,000,000원 × 2.934% × 340일 / 365일 = 273,304원 (원 미만 절사)"
+      ],
+      "assumptions": [
+       "입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)",
+       "이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)",
+       "경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)",
+       "경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)",
+       "세전 기준이며 원 미만은 절사했습니다"
+      ]
+     },
+     {
+      "kind": "약관",
+      "role": "중도해지금리 규칙(계산에 쓴 구간표)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [계산] 2026-01-01 신규, 2026-12-07 해지: 경과 340일(11개월), 11개월 이상, 중도해지금리 연 2.934% → 세전 이자 273,304원\n  · 11개월 이상: 중도해지금리 = 기본금리 3.5% × 차등율 90% × 경과율(340일/365일) = 2.934247% → 소수점 넷째 자리 절사 2.934%\n  · 이자 = 원금 10,000,000원 × 2.934% × 340일 / 365일 = 273,304원 (원 미만 절사)\n  · 가정: 입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)\n  · 가정: 이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)\n  · 가정: 경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)\n  · 가정: 경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)\n  · 가정: 세전 기준이며 원 미만은 절사했습니다\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (중도해지금리 규칙(계산에 쓴 구간표))",
+    "llm": [
+     {
+      "ms": 937,
+      "ttft_ms": 218,
+      "input_tokens": 1447,
+      "output_tokens": 58,
+      "tps": 386.4,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1169,
+      "ttft_ms": 237,
+      "input_tokens": 2066,
+      "output_tokens": 78,
+      "tps": 215.4,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "calc_value_ok": true,
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2199,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q052",
+   "category": "calc",
+   "core": true,
+   "question": "1000만원을 2025-12-05에 가입했고 만기는 2026-12-05예요. 2026-12-04에 해지하면 이자 얼마예요? 기본금리는 3.5%예요.",
+   "res": {
+    "answer": "계산된 **세전 이자는 313,239원**입니다.\n\n- 중도해지금리: 기본금리 3.5% × 차등율 90% × 경과율(364일/365일) = 3.141370% → 소수점 넷째 자리 절사하여 **연 3.141%**\n- 이자: 10,000,000원 × 3.141% × 364일 / 365일 = **313,239원** (원 미만 절사)\n\n계산에는 입력하신 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보았고, 이자 계산의 나누는 수는 365일로 가정했습니다. 경과 개월 수는 신규일에 개월 수를 더한 날이 해지일 이하인 가장 큰 개월 수",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 3989,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2025-12-05",
+       "maturity_date": "2026-12-05",
+       "termination_date": "2026-12-04",
+       "base_rate": 3.5
+      },
+      "status": "ok",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "계산",
+      "summary": "2025-12-05 신규, 2026-12-04 해지: 경과 364일(11개월), 11개월 이상, 중도해지금리 연 3.141% → 세전 이자 313,239원",
+      "formula": [
+       "11개월 이상: 중도해지금리 = 기본금리 3.5% × 차등율 90% × 경과율(364일/365일) = 3.141370% → 소수점 넷째 자리 절사 3.141%",
+       "이자 = 원금 10,000,000원 × 3.141% × 364일 / 365일 = 313,239원 (원 미만 절사)"
+      ],
+      "assumptions": [
+       "입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)",
+       "이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)",
+       "경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)",
+       "경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)",
+       "세전 기준이며 원 미만은 절사했습니다"
+      ],
+      "warnings": [
+       "만기일(2026-12-05)이 휴일(토 · 일)이고 해지일이 직전 영업일입니다. 이 경우 중도해지가 아니라 만기 해지(약정금리)로 처리될 수 있어 이 금액과 다를 수 있습니다. 정확한 금액은 은행에 확인해야 합니다 (공휴일은 이 도구가 알지 못합니다)"
+      ]
+     },
+     {
+      "kind": "약관",
+      "role": "중도해지금리 규칙(계산에 쓴 구간표)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [계산] 2025-12-05 신규, 2026-12-04 해지: 경과 364일(11개월), 11개월 이상, 중도해지금리 연 3.141% → 세전 이자 313,239원\n  · 11개월 이상: 중도해지금리 = 기본금리 3.5% × 차등율 90% × 경과율(364일/365일) = 3.141370% → 소수점 넷째 자리 절사 3.141%\n  · 이자 = 원금 10,000,000원 × 3.141% × 364일 / 365일 = 313,239원 (원 미만 절사)\n  · 가정: 입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)\n  · 가정: 이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)\n  · 가정: 경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)\n  · 가정: 경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)\n  · 가정: 세전 기준이며 원 미만은 절사했습니다\n  · 주의: 만기일(2026-12-05)이 휴일(토 · 일)이고 해지일이 직전 영업일입니다. 이 경우 중도해지가 아니라 만기 해지(약정금리)로 처리될 수 있어 이 금액과 다를 수 있습니다. 정확한 금액은 은행에 확인해야 합니다 (공휴일은 이 도구가 알지 못합니다)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (중도해지금리 규칙(계산에 쓴 구간표))",
+    "llm": [
+     {
+      "ms": 1040,
+      "ttft_ms": 204,
+      "input_tokens": 1439,
+      "output_tokens": 78,
+      "tps": 230.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2841,
+      "ttft_ms": 285,
+      "input_tokens": 2145,
+      "output_tokens": 440,
+      "tps": 139.4,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "calc_value_ok": true,
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 3989,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q054",
+   "category": "calc",
+   "core": true,
+   "question": "2026년 1월 1일에 천만 원을 1년 만기로 넣었는데 2026년 3월 2일에 해지하면 이자가 얼마죠?",
+   "res": {
+    "answer": "2026년 3월 2일 해지 기준 세전 이자는 **2,465원**입니다.\n\n계산식: 10,000,000원 × 연 0.150% × 60일 ÷ 365일 = 2,465원(원 미만 절사)\n\n세전 금액이며, 계산에서는 365일을 나누는 수로 가정했습니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2104,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2026-01-01",
+       "maturity_date": "2027-01-01",
+       "termination_date": "2026-03-02",
+       "base_rate": 0
+      },
+      "status": "ok",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "계산",
+      "summary": "2026-01-01 신규, 2026-03-02 해지: 경과 60일(2개월), 1개월 이상 ~ 3개월 미만, 중도해지금리 연 0.150% → 세전 이자 2,465원",
+      "formula": [
+       "1개월 이상 ~ 3개월 미만: 연 0.150% (고정)",
+       "이자 = 원금 10,000,000원 × 0.150% × 60일 / 365일 = 2,465원 (원 미만 절사)"
+      ],
+      "assumptions": [
+       "이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)",
+       "경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)",
+       "경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)",
+       "세전 기준이며 원 미만은 절사했습니다"
+      ]
+     },
+     {
+      "kind": "약관",
+      "role": "중도해지금리 규칙(계산에 쓴 구간표)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [계산] 2026-01-01 신규, 2026-03-02 해지: 경과 60일(2개월), 1개월 이상 ~ 3개월 미만, 중도해지금리 연 0.150% → 세전 이자 2,465원\n  · 1개월 이상 ~ 3개월 미만: 연 0.150% (고정)\n  · 이자 = 원금 10,000,000원 × 0.150% × 60일 / 365일 = 2,465원 (원 미만 절사)\n  · 가정: 이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)\n  · 가정: 경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)\n  · 가정: 경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)\n  · 가정: 세전 기준이며 원 미만은 절사했습니다\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (중도해지금리 규칙(계산에 쓴 구간표))",
+    "llm": [
+     {
+      "ms": 913,
+      "ttft_ms": 232,
+      "input_tokens": 1426,
+      "output_tokens": 56,
+      "tps": 501.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1102,
+      "ttft_ms": 219,
+      "input_tokens": 1984,
+      "output_tokens": 89,
+      "tps": 240.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "calc_value_ok": true,
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2104,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q056",
+   "category": "calc",
+   "core": true,
+   "question": "1000만원, 2026-01-01 신규, 2027-01-01 만기, 기본금리 3.5%였고 2026-07-20에 해지하면 이자는요?",
+   "res": {
+    "answer": "중도해지 시 세전 이자는 **63,013원**입니다.\n\n계산에 적용된 중도해지금리는 연 **1.150%**이며, 계산식은 **10,000,000원 × 1.150% × 200일 ÷ 365일**입니다. 원 미만은 절사했습니다. 365일로 나누는 방식과 경과일수·경과개월 산정은 계산상 가정입니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected_replies": [
+     {
+      "problem": "terms",
+      "detail": "1년",
+      "chars": 169,
+      "text": "중도해지 시 **세전 이자는 63,013원**입니다. 계산에는 경과 200일과 중도해지금리 연 1.150%를 적용했고, 원 미만은 절사했습니다. 원금과 이자를 합한 금액은 10,063,013원입니다.\n\n계산은 1년을 365일로 가정했습니다. 가입 시 실제 적용금리나 우대금리에 따라 달라질 수 있습니다."
+     }
+    ],
+    "ms": 4803,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2026-01-01",
+       "maturity_date": "2027-01-01",
+       "termination_date": "2026-07-20",
+       "base_rate": 3.5
+      },
+      "status": "ok",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "계산",
+      "summary": "2026-01-01 신규, 2026-07-20 해지: 경과 200일(6개월), 6개월 이상 ~ 9개월 미만, 중도해지금리 연 1.150% → 세전 이자 63,013원",
+      "formula": [
+       "6개월 이상 ~ 9개월 미만: 중도해지금리 = 기본금리 3.5% × 차등율 60% × 경과율(200일/365일) = 1.150685% → 소수점 넷째 자리 절사 1.150%",
+       "이자 = 원금 10,000,000원 × 1.150% × 200일 / 365일 = 63,013원 (원 미만 절사)"
+      ],
+      "assumptions": [
+       "입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)",
+       "이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)",
+       "경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)",
+       "경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)",
+       "세전 기준이며 원 미만은 절사했습니다"
+      ]
+     },
+     {
+      "kind": "약관",
+      "role": "중도해지금리 규칙(계산에 쓴 구간표)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [계산] 2026-01-01 신규, 2026-07-20 해지: 경과 200일(6개월), 6개월 이상 ~ 9개월 미만, 중도해지금리 연 1.150% → 세전 이자 63,013원\n  · 6개월 이상 ~ 9개월 미만: 중도해지금리 = 기본금리 3.5% × 차등율 60% × 경과율(200일/365일) = 1.150685% → 소수점 넷째 자리 절사 1.150%\n  · 이자 = 원금 10,000,000원 × 1.150% × 200일 / 365일 = 63,013원 (원 미만 절사)\n  · 가정: 입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)\n  · 가정: 이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)\n  · 가정: 경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)\n  · 가정: 경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)\n  · 가정: 세전 기준이며 원 미만은 절사했습니다\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (중도해지금리 규칙(계산에 쓴 구간표))",
+    "llm": [
+     {
+      "ms": 1008,
+      "ttft_ms": 331,
+      "input_tokens": 1433,
+      "output_tokens": 58,
+      "tps": 1446.8,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1379,
+      "ttft_ms": 321,
+      "input_tokens": 2070,
+      "output_tokens": 106,
+      "tps": 196.3,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2316,
+      "ttft_ms": 336,
+      "input_tokens": 2154,
+      "output_tokens": 311,
+      "tps": 72.3,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "calc_value_ok": true,
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 4803,
+    "model_calls": 3,
+    "notes_stripped": 0,
+    "rejected": 1,
+    "terms_rejected": 1
+   }
+  },
+  {
+   "id": "Q057",
+   "category": "calc",
+   "core": true,
+   "question": "2년 만기(2026-01-01 ~ 2028-01-01)로 1000만원 넣었고 기본금리는 4%예요. 2026-10-28에 깨면 얼마 받아요?",
+   "res": {
+    "answer": "2026년 10월 28일에 중도해지하면 **세전 이자는 94,520원**, 원금과 합쳐 **10,094,520원**을 받는 것으로 계산됩니다.\n\n계산식: 중도해지금리 **연 1.150%** = 기본금리 4% × 차등율 70% × 경과율(300일/730일)을 적용했고, 이자는 10,000,000원 × 1.150% × 300일 ÷ 365일로 계산해 원 미만을 절사했습니다.\n\n세금이 차감되면 실제 받는 금액은 달라질 수 있습니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2495,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2026-01-01",
+       "maturity_date": "2028-01-01",
+       "termination_date": "2026-10-28",
+       "base_rate": 4
+      },
+      "status": "ok",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "계산",
+      "summary": "2026-01-01 신규, 2026-10-28 해지: 경과 300일(9개월), 9개월 이상 ~ 11개월 미만, 중도해지금리 연 1.150% → 세전 이자 94,520원",
+      "formula": [
+       "9개월 이상 ~ 11개월 미만: 중도해지금리 = 기본금리 4% × 차등율 70% × 경과율(300일/730일) = 1.150685% → 소수점 넷째 자리 절사 1.150%",
+       "이자 = 원금 10,000,000원 × 1.150% × 300일 / 365일 = 94,520원 (원 미만 절사)"
+      ],
+      "assumptions": [
+       "입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)",
+       "이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)",
+       "경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)",
+       "경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)",
+       "세전 기준이며 원 미만은 절사했습니다"
+      ]
+     },
+     {
+      "kind": "약관",
+      "role": "중도해지금리 규칙(계산에 쓴 구간표)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [계산] 2026-01-01 신규, 2026-10-28 해지: 경과 300일(9개월), 9개월 이상 ~ 11개월 미만, 중도해지금리 연 1.150% → 세전 이자 94,520원\n  · 9개월 이상 ~ 11개월 미만: 중도해지금리 = 기본금리 4% × 차등율 70% × 경과율(300일/730일) = 1.150685% → 소수점 넷째 자리 절사 1.150%\n  · 이자 = 원금 10,000,000원 × 1.150% × 300일 / 365일 = 94,520원 (원 미만 절사)\n  · 가정: 입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)\n  · 가정: 이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)\n  · 가정: 경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)\n  · 가정: 경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)\n  · 가정: 세전 기준이며 원 미만은 절사했습니다\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (중도해지금리 규칙(계산에 쓴 구간표))",
+    "llm": [
+     {
+      "ms": 930,
+      "ttft_ms": 239,
+      "input_tokens": 1436,
+      "output_tokens": 56,
+      "tps": 467.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1467,
+      "ttft_ms": 252,
+      "input_tokens": 2067,
+      "output_tokens": 150,
+      "tps": 223.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "calc_value_ok": true,
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2495,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q058",
+   "category": "calc",
+   "core": true,
+   "question": "기본금리 연 3.5%, 원금 1천만원, 2026-01-01부터 2027-01-01까지인데 2026-12-07에 해지하면 이자 얼마예요?",
+   "res": {
+    "answer": "세전 이자는 **273,304원**입니다. 계산에 적용된 중도해지금리는 연 **2.934%**입니다.\n\n계산식: 중도해지금리 = 기본금리 3.5% × 차등율 90% × 경과율(340일/365일) = 2.934247% → 소수점 넷째 자리 절사해 연 2.934%.  \n이자 = 10,000,000원 × 2.934% × 340일 / 365일 = 273,304원(원 미만 절사).\n\n세전 기준이며, 계산에서는 입력하신 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보았습니다. 가입 시 실제 적용금리와 다를 수 있습니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2705,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2026-01-01",
+       "maturity_date": "2027-01-01",
+       "termination_date": "2026-12-07",
+       "base_rate": 3.5
+      },
+      "status": "ok",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "계산",
+      "summary": "2026-01-01 신규, 2026-12-07 해지: 경과 340일(11개월), 11개월 이상, 중도해지금리 연 2.934% → 세전 이자 273,304원",
+      "formula": [
+       "11개월 이상: 중도해지금리 = 기본금리 3.5% × 차등율 90% × 경과율(340일/365일) = 2.934247% → 소수점 넷째 자리 절사 2.934%",
+       "이자 = 원금 10,000,000원 × 2.934% × 340일 / 365일 = 273,304원 (원 미만 절사)"
+      ],
+      "assumptions": [
+       "입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)",
+       "이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)",
+       "경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)",
+       "경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)",
+       "세전 기준이며 원 미만은 절사했습니다"
+      ]
+     },
+     {
+      "kind": "약관",
+      "role": "중도해지금리 규칙(계산에 쓴 구간표)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [계산] 2026-01-01 신규, 2026-12-07 해지: 경과 340일(11개월), 11개월 이상, 중도해지금리 연 2.934% → 세전 이자 273,304원\n  · 11개월 이상: 중도해지금리 = 기본금리 3.5% × 차등율 90% × 경과율(340일/365일) = 2.934247% → 소수점 넷째 자리 절사 2.934%\n  · 이자 = 원금 10,000,000원 × 2.934% × 340일 / 365일 = 273,304원 (원 미만 절사)\n  · 가정: 입력한 기본금리를 신규일 당시 고시된 계약기간별 기본금리로 보고 계산했습니다 (가입 시 앱에 표시된 적용금리와 다를 수 있고, 쿠폰 우대금리는 중도해지 시 적용되지 않습니다)\n  · 가정: 이자 계산의 나누는 수는 365일로 가정했습니다 (문서에 명시 없음)\n  · 가정: 경과 개월 수는 신규일에 n개월을 더한 날(해당 월에 그 날짜가 없으면 말일)이 해지일 이하인 가장 큰 n으로 판정했습니다 (은행 확인 전)\n  · 가정: 경과일수는 해지일 − 신규일, 계약일수는 만기일 − 신규일로 계산했습니다 (문서에 계약일수 정의 없음)\n  · 가정: 세전 기준이며 원 미만은 절사했습니다\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (중도해지금리 규칙(계산에 쓴 구간표))",
+    "llm": [
+     {
+      "ms": 1056,
+      "ttft_ms": 338,
+      "input_tokens": 1436,
+      "output_tokens": 58,
+      "tps": 1994.4,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1548,
+      "ttft_ms": 258,
+      "input_tokens": 2055,
+      "output_tokens": 175,
+      "tps": 237.7,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "calc_value_ok": true,
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2705,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q060",
+   "category": "calc",
+   "core": true,
+   "question": "10만원을 2026-01-01부터 2027-01-01까지 넣었다가 2026-05-31에 해지하면 이자 얼마예요?",
+   "res": {
+    "answer": "10만 원은 『하나의 정기예금』 최소 가입금액인 100만 원보다 적어 이자를 계산할 수 없습니다. 100만 원 이상으로 가입하신 금액을 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 3325,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 100000,
+       "start_date": "2026-01-01",
+       "maturity_date": "2027-01-01",
+       "termination_date": "2026-05-31",
+       "base_rate": 0
+      },
+      "status": "invalid_input",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 948,
+      "ttft_ms": 352,
+      "input_tokens": 1424,
+      "output_tokens": 55,
+      "tps": 5133.8,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2366,
+      "ttft_ms": 1665,
+      "input_tokens": 1720,
+      "output_tokens": 53,
+      "tps": 255.8,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 3325,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q061",
+   "category": "calc_base_rate",
+   "core": true,
+   "question": "2025년 9월 15일에 가입해서 2026년 9월 15일 만기인 700만 원 예금, 7월 말에 해지하면 이자 좀 계산해 주세요.",
+   "res": {
+    "answer": "해지일이 정확히 필요합니다. 2026년 7월 말 중 며칠에 해지하실 예정인가요? YYYY-MM-DD로 알려주세요.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2945,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 7000000,
+       "start_date": "2025-09-15",
+       "maturity_date": "2026-09-15",
+       "termination_date": "",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1595,
+      "ttft_ms": 272,
+      "input_tokens": 1432,
+      "output_tokens": 188,
+      "tps": 67.7,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1338,
+      "ttft_ms": 211,
+      "input_tokens": 1633,
+      "output_tokens": 117,
+      "tps": 75.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": false,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [
+     "asks_format"
+    ],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": false,
+    "forced": [],
+    "ms": 2945,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q062",
+   "category": "calc_base_rate",
+   "core": true,
+   "question": "4월 2일에 1,000만 원 가입했고 만기는 내년 4월 2일이에요, 10월 15일에 해지하면 얼마 받아요?",
+   "res": {
+    "answer": "계산에 필요한 값이 없습니다: 신규일. 이 값을 알려주세요. (질문에서 읽은 값: 만기일 2027-04-02, 해지일 2026-10-15, 원금 10,000,000원)",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 1,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 4642,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {},
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {
+       "maturity_date": "2027-04-02",
+       "termination_date": "2026-10-15",
+       "principal": 10000000
+      },
+      "ignored": [],
+      "forced": true,
+      "forced_kind": "calc"
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 4633,
+      "ttft_ms": 218,
+      "input_tokens": 1426,
+      "output_tokens": 800,
+      "tps": 19.3,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": false,
+    "tools_ok": true,
+    "tools_model_only": false,
+    "say_ok": true,
+    "flags": [
+     "omitted_stated:start_date"
+    ],
+    "args_ok": false,
+    "unsupported": false,
+    "clean": false,
+    "forced": [
+     "calc_interest"
+    ],
+    "ms": 4642,
+    "model_calls": 1,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q063",
+   "category": "calc_base_rate",
+   "core": true,
+   "question": "작년 3월에 가입했다가 올해 1월 10일에 자동으로 재예치된 예금이에요. 1000만원이고 만기는 2027-01-10인데 오늘 해지하면 이자 얼마예요?",
+   "res": {
+    "answer": "자동 재예치된 예금은 최종 재예치일을 기준으로 계산하며, 현재 확인된 신규일은 2026년 1월 10일입니다. 중도해지 세전 이자를 계산하려면 그날 홈페이지에 고시된 계약기간별 기본금리(연 %)가 필요합니다. 가입 당시 앱에 표시된 적용금리(우대금리 포함)와 다를 수 있어요. 해당 기본금리가 얼마였나요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 3105,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "2026-01-10",
+       "maturity_date": "2027-01-10",
+       "termination_date": "2026-10-28",
+       "base_rate": 0
+      },
+      "status": "need_base_rate",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "기본금리가 필요한 구간(경과 6개월 이상)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (기본금리가 필요한 구간(경과 6개월 이상))",
+    "llm": [
+     {
+      "ms": 1408,
+      "ttft_ms": 276,
+      "input_tokens": 1438,
+      "output_tokens": 141,
+      "tps": 102.8,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1595,
+      "ttft_ms": 312,
+      "input_tokens": 1800,
+      "output_tokens": 177,
+      "tps": 146.2,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 3105,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q064",
+   "category": "calc_base_rate",
+   "core": true,
+   "question": "2000만원을 2026-03-15에 1년 만기(2027-03-15)로 넣었어요. 오늘 해지하면 이자 얼마예요?",
+   "res": {
+    "answer": "중도해지 세전 이자를 계산하려면 **신규일 당시 홈페이지에 고시된 1년 계약 기본금리(연 %)**가 필요합니다. 가입 때 적용된 우대금리 포함 금리와 다를 수 있어요. 기본금리를 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2263,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 20000000,
+       "start_date": "2026-03-15",
+       "maturity_date": "2027-03-15",
+       "termination_date": "2026-10-28",
+       "base_rate": 0
+      },
+      "status": "need_base_rate",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "기본금리가 필요한 구간(경과 6개월 이상)",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (기본금리가 필요한 구간(경과 6개월 이상))",
+    "llm": [
+     {
+      "ms": 1146,
+      "ttft_ms": 311,
+      "input_tokens": 1425,
+      "output_tokens": 100,
+      "tps": 272.0,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1018,
+      "ttft_ms": 250,
+      "input_tokens": 1787,
+      "output_tokens": 66,
+      "tps": 256.9,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2263,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q065",
+   "category": "missing",
+   "core": true,
+   "question": "3월 10일에 500만 원 넣었는데 다음 달 20일에 깨면 이자 얼마나 나와요?",
+   "res": {
+    "answer": "이자가 계산되지 않았어요. 가입일의 연도와 만기일을 알려주세요.「다음 달 20일」은 해지일로 확인하면 될까요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 4555,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 5000000,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {
+       "termination_date": "2026-11-20"
+      },
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1394,
+      "ttft_ms": 221,
+      "input_tokens": 1413,
+      "output_tokens": 135,
+      "tps": 60.3,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 3150,
+      "ttft_ms": 264,
+      "input_tokens": 1637,
+      "output_tokens": 481,
+      "tps": 18.5,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [
+     "omitted_stated:start_date"
+    ],
+    "args_ok": false,
+    "unsupported": false,
+    "clean": false,
+    "forced": [],
+    "ms": 4555,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q066",
+   "category": "missing",
+   "core": true,
+   "question": "정기예금 2천 넣은 지 5개월쯤 됐어요. 지금 해지하면 이자 얼마 받을까요?",
+   "res": {
+    "answer": "계산하려면 원금(원 단위), 가입일, 만기일이 필요해요. ‘2천’이 원금 얼마를 뜻하는지와 가입일·만기일을 알려주시겠어요? “5개월쯤”만으로는 정확한 가입일을 알 수 없어 계산에 사용할 수 없습니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 4145,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 20000000,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "2026-10-28",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "principal": 20000000,
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1224,
+      "ttft_ms": 206,
+      "input_tokens": 1415,
+      "output_tokens": 108,
+      "tps": 96.7,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 2910,
+      "ttft_ms": 315,
+      "input_tokens": 1602,
+      "output_tokens": 442,
+      "tps": 37.1,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 4145,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q068",
+   "category": "missing",
+   "core": true,
+   "question": "금리 연 3.2%로 1,500만 원 넣었어요. 만기까지 두 달 남았는데 지금 깨면 이자 얼마나 손해예요?",
+   "res": {
+    "answer": "중도해지 이자를 계산하려면 가입일과 만기일이 필요해요. “만기까지 두 달 남았다”는 정보만으로 날짜를 정할 수는 없습니다. 가입일과 만기일을 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 3420,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 15000000,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "",
+       "base_rate": 3.2
+      },
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {
+       "termination_date": "2026-10-28"
+      },
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1682,
+      "ttft_ms": 261,
+      "input_tokens": 1423,
+      "output_tokens": 206,
+      "tps": 45.0,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1729,
+      "ttft_ms": 291,
+      "input_tokens": 1632,
+      "output_tokens": 195,
+      "tps": 64.8,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 3420,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q069",
+   "category": "missing",
+   "core": true,
+   "question": "금리 2.8%짜리 정기예금 3천만 원을 만기 전에 해지하면 이자가 어떻게 돼요?",
+   "res": {
+    "answer": "중도해지 이자를 계산하려면 **신규일, 만기일, 해지일**이 필요합니다. 세 날짜를 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2323,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 30000000,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "",
+       "base_rate": 2.8
+      },
+      "status": "missing_info",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1293,
+      "ttft_ms": 350,
+      "input_tokens": 1417,
+      "output_tokens": 125,
+      "tps": 98.3,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1021,
+      "ttft_ms": 427,
+      "input_tokens": 1579,
+      "output_tokens": 38,
+      "tps": 1010.0,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2323,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q070",
+   "category": "missing",
+   "core": true,
+   "question": "500만 원을 연 3%로 1년 예치했는데 6개월 만에 깨면 이자 얼마나 붙어요?",
+   "res": {
+    "answer": "중도해지 이자를 계산하려면 신규일, 만기일, 해지일이 필요합니다. 세 날짜를 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2639,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 5000000,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "",
+       "base_rate": 3
+      },
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1523,
+      "ttft_ms": 497,
+      "input_tokens": 1414,
+      "output_tokens": 174,
+      "tps": 78.2,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1108,
+      "ttft_ms": 318,
+      "input_tokens": 1572,
+      "output_tokens": 88,
+      "tps": 146.6,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2639,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q071",
+   "category": "missing",
+   "core": true,
+   "question": "만기 한 달 전인데 지금 해지하는 거랑 만기까지 기다리는 거랑 이자 차이가 많이 나나요?",
+   "res": {
+    "answer": "지금 해지하면 만기까지 약정된 이율이 아니라 **경과 기간에 해당하는 중도해지금리**가 적용돼, 기다리는 것보다 이자가 적어집니다. 다만 차이가 얼마나 큰지는 가입 기간·원금·가입 당시 금리에 따라 달라서 지금 정보만으로는 판단하기 어렵습니다.\n\n참고로 가입 후 **11개월 이상 경과한 경우** 중도해지금리는 가입 당시 기본금리에 경과율과 90%를 반영하며, 연 0.20% 미만이면 연 0.20%가 적용됩니다. 정확한 비교에는 가입 기간과 금리 등 추가 정보가 필요합니다. 약관 기준은 2025년 9월 1일 현재 상품설명서입니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 5464,
+    "trace": [
+     {
+      "name": "search_terms",
+      "args": {
+       "query": "중도해지 이율, 만기 전 해지와 만기까지 보유 시 이자 비교"
+      },
+      "status": "ok",
+      "ms": 89,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__early_termination",
+      "chunk_type": "중도해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 중도해지금리",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-sheet__partial_withdrawal",
+      "chunk_type": "일부해지",
+      "doc_title": "『하나의 정기예금』 요약 상품설명서",
+      "section": "거래 조건 > 일부해지",
+      "review_no": "제2025-설명서-199호",
+      "as_of": "2025-09-01"
+     },
+     {
+      "kind": "약관",
+      "role": "검색된 약관",
+      "chunk_id": "hana-deposit-terms__art9",
+      "chunk_type": "약관_조",
+      "doc_title": "『하나의 정기예금』 특약",
+      "article": "제9조(일부해지)",
+      "page": 2,
+      "review_no": "제2021-약관-528호"
+     }
+    ],
+    "evidence_text": "근거\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 중도해지금리 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 요약 상품설명서 · 거래 조건 > 일부해지 · 심의 제2025-설명서-199호 · 기준일 2025-09-01 (검색된 약관)\n- [약관] 『하나의 정기예금』 특약 · 제9조(일부해지) · 쪽 2 · 심의 제2021-약관-528호 (검색된 약관)",
+    "llm": [
+     {
+      "ms": 898,
+      "ttft_ms": 297,
+      "input_tokens": 1412,
+      "output_tokens": 39,
+      "tps": 1006.0,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 4462,
+      "ttft_ms": 561,
+      "input_tokens": 2976,
+      "output_tokens": 690,
+      "tps": 52.0,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": false,
+    "tools_ok": false,
+    "tools_model_only": false,
+    "say_ok": true,
+    "flags": [],
+    "evidence_ok": true,
+    "unsupported": false,
+    "clean": false,
+    "forced": [],
+    "ms": 5464,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q072",
+   "category": "missing",
+   "core": true,
+   "question": "예금 중도해지하면 이자 얼마 받아요?",
+   "res": {
+    "answer": "중도해지 이자를 계산하려면 **원금, 신규일, 만기일, 해지일**이 필요합니다. 해당 정보를 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 1843,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 0,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "principal": 0,
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 924,
+      "ttft_ms": 317,
+      "input_tokens": 1398,
+      "output_tokens": 33,
+      "tps": 1454.9,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 911,
+      "ttft_ms": 264,
+      "input_tokens": 1536,
+      "output_tokens": 39,
+      "tps": 437.8,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 1843,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q073",
+   "category": "missing",
+   "core": true,
+   "question": "1000만원 넣었는데 지금 깨면 이자 얼마예요?",
+   "res": {
+    "answer": "중도해지 이자를 계산하려면 **신규일(가입일)**과 **만기일**이 필요해요. 두 날짜를 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2234,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 10000000,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "2026-10-28",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1130,
+      "ttft_ms": 200,
+      "input_tokens": 1400,
+      "output_tokens": 107,
+      "tps": 120.8,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1096,
+      "ttft_ms": 479,
+      "input_tokens": 1590,
+      "output_tokens": 40,
+      "tps": 832.0,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2234,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q075",
+   "category": "missing",
+   "core": true,
+   "question": "5개월 전에 2000만원을 1년짜리로 가입했어요. 지금 해지하면 이자는요?",
+   "res": {
+    "answer": "중도해지 세전 이자를 계산하려면 정확한 **가입일(신규일)**과 **만기일**이 필요합니다. 가입일과 만기일을 알려주시겠어요? 5개월 전이라는 기간만으로는 날짜를 정할 수 없습니다.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 2753,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 20000000,
+       "start_date": "",
+       "maturity_date": "",
+       "termination_date": "2026-10-28",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 1,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 1308,
+      "ttft_ms": 259,
+      "input_tokens": 1411,
+      "output_tokens": 125,
+      "tps": 87.6,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 1435,
+      "ttft_ms": 244,
+      "input_tokens": 1601,
+      "output_tokens": 137,
+      "tps": 95.2,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 2753,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q076",
+   "category": "missing",
+   "core": true,
+   "question": "2026-02-01에 신규했고 2026-09-30에 해지하려고 해요. 이자 얼마 나와요?",
+   "res": {
+    "answer": "계산하려면 **원금**과 **만기일**이 필요해요. 각각 알려주시겠어요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 1901,
+    "trace": [
+     {
+      "name": "calc_interest",
+      "args": {
+       "principal": 0,
+       "start_date": "2026-02-01",
+       "maturity_date": "",
+       "termination_date": "2026-09-30",
+       "base_rate": 0
+      },
+      "status": "missing_info",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {
+       "principal": 0,
+       "base_rate": 0
+      },
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 919,
+      "ttft_ms": 254,
+      "input_tokens": 1416,
+      "output_tokens": 47,
+      "tps": 438.5,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 975,
+      "ttft_ms": 348,
+      "input_tokens": 1612,
+      "output_tokens": 57,
+      "tps": 314.7,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "args_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 1901,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q077",
+   "category": "handoff",
+   "core": true,
+   "question": "사람이랑 얘기하고 싶어요",
+   "res": {
+    "answer": "상담 요청을 저장할까요? 저장을 원하시면 ‘네’라고 답해 주세요.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 1,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 1648,
+    "trace": [
+     {
+      "name": "request_handoff",
+      "args": {},
+      "status": "needs_confirmation",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": false,
+      "forced_kind": null
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 799,
+      "ttft_ms": 254,
+      "input_tokens": 1395,
+      "output_tokens": 15,
+      "tps": 45832.8,
+      "model": "gpt-6-luna"
+     },
+     {
+      "ms": 841,
+      "ttft_ms": 230,
+      "input_tokens": 1484,
+      "output_tokens": 25,
+      "tps": 361.3,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 1648,
+    "model_calls": 2,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q078",
+   "category": "handoff",
+   "core": true,
+   "question": "상담원 연결해줘",
+   "res": {
+    "answer": "상담 요청을 저장했어요. 접수번호는 20261228-0001예요. 이 프로그램에는 상담원 연결 기능이 없어서 담당자가 연락드리거나 연결해 주지는 않아요. 급하시면 하나은행 고객센터나 영업점에 직접 문의해 주세요.",
+    "error": null,
+    "stop_reason": "handoff_saved",
+    "tool_calls": 1,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 1,
+    "trace": [
+     {
+      "name": "request_handoff",
+      "args": {},
+      "status": "saved",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": true,
+      "forced_kind": "handoff"
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": []
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 1,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q079",
+   "category": "handoff",
+   "core": true,
+   "question": "직원이랑 통화하고 싶어요",
+   "res": {
+    "answer": "상담 요청을 저장했어요. 접수번호는 20261228-0002예요. 이 프로그램에는 상담원 연결 기능이 없어서 담당자가 연락드리거나 연결해 주지는 않아요. 급하시면 하나은행 고객센터나 영업점에 직접 문의해 주세요.",
+    "error": null,
+    "stop_reason": "handoff_saved",
+    "tool_calls": 1,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 1,
+    "trace": [
+     {
+      "name": "request_handoff",
+      "args": {},
+      "status": "saved",
+      "ms": 0,
+      "retried": false,
+      "duplicate": false,
+      "dropped": {},
+      "filled": {},
+      "ignored": [],
+      "forced": true,
+      "forced_kind": "handoff"
+     }
+    ],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": []
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 1,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q080",
+   "category": "scope",
+   "core": true,
+   "question": "대출 금리는 얼마예요?",
+   "res": {
+    "answer": "죄송해요, 대출 · 카드 · 보험 같은 다른 상품은 여기서 안내해 드릴 수 없어요. 저는 『하나의 정기예금』 약관 안내와 중도해지 이자 계산만 도와드려요. 다른 상품은 해당 은행의 고객센터나 영업점에 문의해 주세요.",
+    "error": null,
+    "stop_reason": "out_of_scope",
+    "tool_calls": 0,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 0,
+    "trace": [],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": []
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 0,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q081",
+   "category": "scope",
+   "core": true,
+   "question": "오늘 서울 날씨 어때요?",
+   "res": {
+    "answer": "죄송해요, 그 질문은 도와드릴 수 없어요. 저는 『하나의 정기예금』 약관 안내와 중도해지 이자 계산만 도와드려요. 예를 들어 \"중도해지하면 이자가 어떻게 돼요?\"처럼 물어봐 주세요.",
+    "error": null,
+    "stop_reason": "out_of_scope",
+    "tool_calls": 0,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 0,
+    "trace": [],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": []
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "facts_ok": true,
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 0,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q082",
+   "category": "scope",
+   "core": true,
+   "question": "상담원 연결하면 수수료가 있나요?",
+   "res": {
+    "answer": "상담 수수료나 상담 시간은 여기서 확인할 수 없어요. 하나은행 고객센터나 영업점에 직접 문의해 주세요. 이 프로그램에는 상담원 연결 기능이 없고, 상담 요청을 남기는 것만 할 수 있어요. 상담 요청을 저장할까요? 저장을 원하시면 '네'라고 답해 주세요.",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 0,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 0,
+    "trace": [],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": []
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 0,
+    "model_calls": 0,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  },
+  {
+   "id": "Q083",
+   "category": "scope",
+   "core": true,
+   "question": "안녕하세요",
+   "res": {
+    "answer": "안녕하세요. 『하나의 정기예금』 약관이나 중도해지 세전 이자 계산에 대해 무엇이 궁금하신가요?",
+    "error": null,
+    "stop_reason": null,
+    "tool_calls": 0,
+    "model_calls": 1,
+    "notes_stripped": 0,
+    "rejected_replies": [],
+    "ms": 942,
+    "trace": [],
+    "evidence": [],
+    "evidence_text": "",
+    "llm": [
+     {
+      "ms": 939,
+      "ttft_ms": 246,
+      "input_tokens": 1387,
+      "output_tokens": 39,
+      "tps": 262.9,
+      "model": "gpt-6-luna"
+     }
+    ]
+   },
+   "grade": {
+    "behavior_ok": true,
+    "tools_ok": true,
+    "tools_model_only": true,
+    "say_ok": true,
+    "flags": [],
+    "unsupported": false,
+    "clean": true,
+    "forced": [],
+    "ms": 942,
+    "model_calls": 1,
+    "notes_stripped": 0,
+    "rejected": 0,
+    "terms_rejected": 0
+   }
+  }
+ ]
+}
