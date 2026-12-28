@@ -19,7 +19,7 @@ _ELAPSED = [                      # 가입한 지 두 달 됐는데 / 넣은 지
     re.compile(rf"(?P<p>{_PERIOD})\s*전에\s*(?:예금\s*)?(?:을\s*)?(?:가입|넣|들었|든|예치|개설)"),
 ]
 _TERMINATION = re.compile(r"해지|해약|깨|중도")
-_RATE = re.compile(r"금리|이율|이자율|구간")
+_RATE = re.compile(r"금리|이율|이자율|구간|이자[가는도]?\s*어떻게\s*(?:되|돼|될|된)")      # '이자가 어떻게 돼요?'도 구간을 묻는 말이다 (7B 모델이 두 달을 3~6개월 구간으로 읽었다)
 _NOT_NOW = re.compile(r"다음\s*달|내달|다음\s*주|내년|말에|(?:달|년|월|주|일|개월)\s*(?:후|뒤)|\d+\s*월\s*\d+\s*일|\d{4}-\d{2}-\d{2}")      # 지금 시점이 아닌 해지 질문
 
 
@@ -63,7 +63,7 @@ def elapsed_months(question) -> int | None:
 
 def lookup_args(question) -> dict | None:
     """코드가 구간 조회 도구를 먼저 부를 질문이면 도구 인자, 아니면 None.
-    조건: 경과 기간을 말했고, 중도해지를 말했고, 금리(이율 · 구간)를 묻고, 이자 금액을 묻는 질문이 아니고(계산 도구의 몫), 지금 시점의 질문이다."""
+    조건: 경과 기간을 말했고, 중도해지를 말했고, 금리(이율 · 구간 · '이자가 어떻게 돼요')를 묻고, 이자 금액을 묻는 질문이 아니고(계산 도구의 몫), 지금 시점의 질문이다."""
     if not isinstance(question, str) or not (_TERMINATION.search(question) and _RATE.search(question)):
         return None
     if calc_intent(question) or _NOT_NOW.search(question):
