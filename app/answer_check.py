@@ -194,6 +194,46 @@ def claims_tax_free(text) -> bool:
     return isinstance(text, str) and any(_TAX_FREE.search(s) and "비과세종합" not in s for s in re.split(r"[.?!\n]", text))
 
 
+# 해지 수수료가 있다 · 없다 · 얼마라고 단정하는 말. 약관에는 정한 내용이 없다. 약관에 있는 수수료(제18조, 위법계약해지)와 '찾지 못했다'는 말은 아니다
+# shortcut: 낱말 규칙이라 '비용이 조금 들 수 있어요'처럼 돌려 말하면 놓친다. 자주 나오면 낱말을 늘린다
+_FEE = r"(?:수수료|위약금|벌금|[페패]널티)"
+_FEE_CLAIM = re.compile(_FEE + r"[^.?!\n]*(?:부과|발생|차감|공제|청구|면제|무료|없(?!이|는지|을)|있(?:습니다|어요|으며|고|을\s?수)|내야|내셔야|내게|내지|납부|지불|다음과\s?같|다를\s?수|다르|계산|알려\s?드|\d\s?%)")
+_FEE_HEDGE = re.compile(r"찾지\s?못|확인(?:되지|할\s?수\s?없|하지\s?못)|(?:명시|기재|규정|언급)[^.?!\n]{0,8}(?:않|없)|(?:정해져|정하고|나와|적혀)\s?있지\s?않|내용[은이]?\s?없|[는은을]지")
+_FEE_GROUNDED = re.compile(r"재발행|자기앞|온라인|추심|다른\s?(?:영업점|금융)|전산통신|제\s?18\s?조|수수료표|위법|추가\s?비용\s?부담")
+_TERMINATE = re.compile(r"해지|해약")
+
+
+def _sentences(line: str) -> list[str]:
+    return re.split(r"(?<=[.?!])\s+", line)
+
+
+def _fee_claim(sentence: str, asked: bool) -> bool:
+    return bool((asked or _TERMINATE.search(sentence)) and _FEE_CLAIM.search(sentence)) and not (sentence.rstrip().endswith(("?", "？")) or _FEE_HEDGE.search(sentence) or _FEE_GROUNDED.search(sentence))
+
+
+def claims_termination_fee(text, asked: bool = False) -> bool:
+    """해지 수수료를 근거 없이 단정하는가. asked: 질문이 해지 수수료를 물었다 (이때는 '해지'라는 말이 없는 문장도 본다)."""
+    return isinstance(text, str) and any(_fee_claim(s, asked) for line in text.split("\n") for s in _sentences(line))
+
+
+def replace_fee_claims(text: str, notice: str, asked: bool = False) -> str:
+    """단정한 문장만 지우고 맨 앞에 안내(notice)를 둔다. 이율표를 수수료라고 소개한 답('수수료는 다음과 같습니다:')은 표까지 틀린 뜻이 되므로 통째로 바꾼다."""
+    kept = []
+    for line in text.split("\n"):
+        parts = _sentences(line)
+        if any(_fee_claim(s, asked) and s.rstrip(" *").endswith(":") for s in parts):
+            return notice
+        good = [s for s in parts if not _fee_claim(s, asked)]
+        if good or not line.strip():
+            kept.append(" ".join(good))
+    return (notice + "\n\n" + re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()).strip()
+
+
+def without_fee_sentences(text: str) -> str:
+    """해지 수수료를 약관에서 확인할 수 없다는 말은 맞는 말이다: '확인되지 않는다'는 주장을 점검할 때 뺀다."""
+    return "\n".join(" ".join(s for s in _sentences(line) if not re.search(_FEE, s)) for line in text.split("\n"))
+
+
 def claims_handoff_done(text) -> bool:
     """상담 요청이 접수 · 저장됐거나 상담원이 연결된다고 말하는가. 접수번호는 코드가 저장한 뒤에만 만든다: 모델이 쓴 답변의 접수 주장은 근거가 없다."""
     if not isinstance(text, str):
