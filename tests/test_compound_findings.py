@@ -39,23 +39,31 @@ def test_an_amount_that_is_not_said_to_be_derived_is_still_caught(answer):
     assert ungrounded_values(answer, MONEY, DAY)
 
 
-@pytest.mark.parametrize("q", ["압류되면 어떻게 되나요?", "잔액증명서 떼면 그날 출금돼요?", "휴면이 되면 어디서 찾아요?", "해지 대신 담보대출도 되나요?", "해지하지 말고 예금담보대출 받을 수 있어요?"])
+@pytest.mark.parametrize("q", ["압류되면 어떻게 되나요?", "잔액증명서 떼면 그날 출금돼요?", "휴면이 되면 어디서 찾아요?", "해지 대신 담보대출도 되나요?", "해지하지 말고 예금담보대출 받을 수 있어요?",
+                               "담보대출도 되나요?", "담보대출은 가능해요?"])
 def test_deposit_questions_are_not_refused(q):
     assert not g.out_of_scope(q) and not off_topic(q)
 
 
-@pytest.mark.parametrize("q", ["해지 대신 주택담보대출 금리 알려줘", "정기예금 말고 대출 금리 알려줘", "아파트 담보대출 되나요?", "해지하고 주식 추천해줘 말고 점심 메뉴 추천해줘"])
+@pytest.mark.parametrize("q", ["해지 대신 주택담보대출 금리 알려줘", "정기예금 말고 대출 금리 알려줘", "아파트 담보대출 되나요?", "주택담보대출도 받을 수 있어요?", "담보대출 금리 얼마예요?", "해지하고 주식 추천해줘 말고 점심 메뉴 추천해줘"])
 def test_other_products_and_small_talk_are_still_refused(q):
     assert g.out_of_scope(q) or off_topic(q)
 
 
 def test_an_answer_about_the_contract_period_is_not_off_topic():
     assert not reply_off_topic("기간은 얼마부터 얼마까지 돼요?", "계약기간은 1개월 이상 5년 이내예요.")
+    assert not reply_off_topic("잔액증명서를 뗀 날에도 돈을 뺄 수 있나요?", "발급 당일에는 잔액을 바꿀 수 없어요.")
     assert reply_off_topic("기간은 얼마부터 얼마까지 돼요?", "여행은 3일이 좋아요.")
 
 
 def test_an_opening_line_is_not_a_question():
     assert [a for _, a in split("아래 세 가지가 궁금해요.\n1. 세금 떼나요?\n2. 예금자보호 되나요?\n3. 재예치 되나요?")] == ["세금 떼나요?", "예금자보호 되나요?", "재예치 되나요?"]
+
+
+def test_every_part_of_a_long_question_reaches_the_model():
+    a = g.Agent(model=(m := Echo()), search_fn=lambda q, **kw: {"status": "ok", "query": q, "results": [{"rank": 1, "chunk_id": "x", "chunk_type": "기타", "text": "예금 약관", "source": {"doc_title": "약관", "page": 1}}]})
+    res = a.ask("예금자보호는 얼마까지예요? 일부해지는 몇 번까지 돼요? 담보대출도 되나요? 압류되면 어떻게 돼요?", "s")
+    assert g.OUT_OF_SCOPE_TEXT not in res["answer"] and g.OFF_TOPIC_TEXT not in res["answer"] and len(set(m.seen)) == 4
 
 
 def result(*ids):

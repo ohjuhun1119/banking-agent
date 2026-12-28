@@ -148,13 +148,17 @@ def decline_node(state: dict) -> dict:
 SWITCH_AWAY = re.compile(r"(?<!보통)(?<!입출금)(?<!자유)(?:%s)\s?(?:말고|대신|아니고)" % DEPOSIT_WORDS.pattern)          # '정기예금 말고 대출 금리 알려줘': 예금 낱말 바로 뒤의 '말고'만 상품을 바꾸는 말이다 ('통장 말고 카드로 받을래요'는 받는 방법). 예금 낱말이 앞에 있어도 뒤가 범위 밖 질문이면 범위 밖이다
 
 
-INSTEAD_OF_CLOSING = re.compile(r"(?:해지|해약)[가-힣]{0,3}\s?(?:말고|대신)[^.?!]*(?<!주택)(?<!아파트)(?<!부동산)담보\s?대출")      # '해지 대신 담보대출도 되나요?'의 담보대출은 이 예금을 담보로 한 대출이다
+# 이 예금을 담보로 한 대출을 묻는 말: '해지 대신 담보대출도 되나요?' · '담보대출도 받을 수 있어요?'. 주택담보대출이나 금리만 묻는 말은 다른 상품이다
+_OWN_LOAN = r"(?<!주택)(?<!주택\s)(?<!아파트)(?<!아파트\s)(?<!부동산)(?<!부동산\s)(?<!토지)(?<!차량)(?<!자동차)담보\s?대출"
+DEPOSIT_LOAN = re.compile(r"(?:해지|해약)[가-힣]{0,3}\s?(?:말고|대신)[^.?!]*" + _OWN_LOAN + "|" + _OWN_LOAN + r"(?:도|은|을)?\s?(?:되|돼|됩|가능|받을\s?수)")
 
 
 def out_of_scope(question) -> bool:
     if not isinstance(question, str):
         return False
-    m = None if INSTEAD_OF_CLOSING.search(question) else SWITCH_AWAY.search(question)
+    if DEPOSIT_LOAN.search(question):
+        return False
+    m = SWITCH_AWAY.search(question)
     if m and OUT_OF_SCOPE_WORDS.search(question[m.end():]) and not DEPOSIT_WORDS.search(question[m.end():]):
         return True
     return bool(OUT_OF_SCOPE_WORDS.search(question)) and not DEPOSIT_WORDS.search(question)
