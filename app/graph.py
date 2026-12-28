@@ -50,7 +50,7 @@ from app.elapsed_period import lookup_args  # noqa: E402
 from app.grounding import FIELD_LABELS, describe_dropped, ground_calc_args  # noqa: E402
 from app.llm_metrics import measured_invoke  # noqa: E402
 from app.slots import fill_missing_from_text  # noqa: E402
-from app.scope import awaiting_reply, in_conversation, off_topic, reply_off_topic  # noqa: E402
+from app.scope import VALUE, awaiting_reply, in_conversation, off_topic, reply_off_topic  # noqa: E402
 from app.tracing import langfuse_config  # noqa: E402
 from app.tools import handoff as hf  # noqa: E402
 from app.state import AgentState, accepted_values, describe_confirmed  # noqa: E402
@@ -83,6 +83,12 @@ FEE_TEXT = ("예금거래 기본약관 제18조에 따르면 이런 경우에 �
             "- 계좌를 만든 영업점이 아닌 다른 영업점이나 다른 금융기관, 전산통신기기로 거래할 때 (온라인수수료, 추심수수료 등)\n"
             "- 자기앞수표 발행을 원하거나, 본인 잘못으로 통장 재발행 등을 요청할 때\n"
             "얼마인지는 약관에 적혀 있지 않아요. 영업점이나 하나은행 홈페이지의 수수료표에서 확인해 주세요.")
+# 약관 4종 전체를 찾아봐도 중도해지 수수료를 정한 조항은 없다 (2026-12-28 확인). 없다는 것이 '수수료가 없다'는 뜻은 아니므로 단정하지 않는다
+# shortcut: 약관이 바뀌면 이 문구도 다시 확인해야 한다. 약관을 자동으로 갱신하게 되면 원문에서 수수료 조항을 확인하는 시험을 붙인다
+TERMINATION_FEE_TEXT = ("약관에서 중도해지 수수료를 따로 정한 내용은 찾지 못했어요. 대신 중도해지하면 만기까지 둘 때보다 낮은 중도해지 이율로 이자를 계산해서, 받는 이자가 줄어들어요. "
+                        "수수료가 정말 없는지는 하나은행 고객센터나 영업점에서 확인해 주세요.")
+TERMINATION_FEE = re.compile(r"(?:해지|해약)[^.?!\n]*(?:수수료|위약금|벌금|[페패]널티)|(?:수수료|위약금|벌금|[페패]널티)[^.?!\n]*(?:해지|해약)")
+NOT_TERMINATION_FEE = re.compile(r"이자|이율|금리|세금|세후|일부|위법|재예치|만기\s?(?:해지|후|이후|되|가\s?되|일?에|지나|지난)")      # 함께 물은 것이 있거나 중도해지가 아니다
 RETRY_NOTES = {
     "language": "직전 답변에 한국어가 아닌 글자(중국어 · 일본어)가 섞였다. 한국어(한글)로만 다시 답한다.",
     "phone": ("직전 답변에 근거 없는 전화번호가 들어 있다. 전화번호는 도구 결과나 사용자가 말한 것만 말한다. "
@@ -385,19 +391,28 @@ def verbatim_lookup(state: dict) -> str | None:
     return message.strip() if result.get("status") == "ok" and isinstance(message, str) and message.strip() else None
 
 
-def fee_question(state: dict) -> bool:
-    """예금 수수료 전반을 묻는 짧은 질문인가. 해지 · 이자처럼 다른 주제가 섞이면 이전처럼 모델이 답한다."""
+def fee_answer(state: dict) -> tuple[str, str, str] | None:
+    """수수료를 묻는 짧은 질문이면 (검색어, 근거가 되는 청크 종류나 조항 제목, 답). 이자 · 금액처럼 다른 것을 함께 물으면 None이라 이전처럼 모델이 답한다."""
     msgs = state["messages"]
-    q = str(msgs[_turn_start(msgs)].content) if msgs else ""
-    return "수수료" in q and len(q) <= 40 and not DOMAIN_WORDS.search(re.sub(r"수수료|예금|약관", "", q))
+    q = str(msgs[_turn_start(msgs)].content).strip() if msgs else ""
+    if len(q) > 40 or OUT_OF_SCOPE_WORDS.search(q) or [b for b in bank_rates.find_banks(q) if b != bank_rates.HANA]:
+        return None
+    if TERMINATION_FEE.search(q) and not (NOT_TERMINATION_FEE.search(q) or VALUE.search(q)):
+        return "중도해지 이율", "중도해지", TERMINATION_FEE_TEXT
+    if "수수료" in q and not DOMAIN_WORDS.search(re.sub(r"수수료|예금|약관", "", q)):
+        return q, FEE_ARTICLE, FEE_TEXT
+    return None
 
 
 def verbatim_fee(state: dict) -> str | None:
-    """검색이 수수료 조항을 찾았으면 코드가 그 내용을 안내한다 (모델 호출 0회). 7B 모델은 이 조항을 받고도 '수수료에 대한 명시는 없습니다'라고 했다."""
-    if not isinstance(state["messages"][-1], ToolMessage) or not fee_question(state):
+    """검색이 근거 조항을 찾았으면 코드가 수수료 안내를 답한다 (모델 호출 0회). 7B 모델은 제18조를 받고도 '수수료에 대한 명시는 없습니다'라고 했고,
+    중도해지 수수료는 약관에 없는데 '수수료가 부과됩니다'라고 했다."""
+    fee = fee_answer(state) if isinstance(state["messages"][-1], ToolMessage) else None
+    if fee is None:
         return None
-    found = any(str(x.get("text", "")).startswith(FEE_ARTICLE) for n, r in _turn_tool_results(state) if n == "search_terms" for x in r.get("results") or [])
-    return FEE_TEXT if found else None
+    _, proof, text = fee
+    found = any(x.get("chunk_type") == proof or str(x.get("text", "")).startswith(proof) for n, r in _turn_tool_results(state) if n == "search_terms" for x in r.get("results") or [])
+    return text if found else None
 
 
 REJECTED_CHARS = 1500      # 버려진 답을 남길 때 자르는 길이
@@ -443,10 +458,10 @@ def needs_forced_search(ai, state: dict) -> bool:
     return forced_tool(ai, state) is not None
 
 
-def forced_search_message(state: dict) -> AIMessage:
+def forced_search_message(state: dict, query: str | None = None) -> AIMessage:
     msgs = state["messages"]
     question = str(msgs[_turn_start(msgs)].content).strip()
-    return AIMessage(content="", tool_calls=[{"name": "search_terms", "args": {"query": question}, "id": f"forced-{uuid.uuid4().hex[:12]}", "type": "tool_call"}],
+    return AIMessage(content="", tool_calls=[{"name": "search_terms", "args": {"query": query or question}, "id": f"forced-{uuid.uuid4().hex[:12]}", "type": "tool_call"}],
                      additional_kwargs={"forced_search": True})
 
 
@@ -512,7 +527,8 @@ def make_agent_node(get_model, scope_gate: bool = True):
         asked = verbatim_question(state) or verbatim_lookup(state) or verbatim_fee(state)
         if asked is not None:                                 # 코드가 먼저 부른 계산이 값을 되묻거나 구간 조회가 구간을 찾았다: 도구의 문장 그대로, 모델 호출 없음
             return {"messages": [AIMessage(content=asked)], "model_calls": state.get("model_calls", 0)}
-        first = forced_lookup_message(state) or (forced_search_message(state) if fee_question(state) and not _turn_tool_results(state) else None)
+        fee = None if _turn_tool_results(state) else fee_answer(state)
+        first = forced_lookup_message(state) or (forced_search_message(state, fee[0]) if fee else None)
         if first is not None:                                 # 가입한 지 N개월이라고 말하고 금리를 묻는 질문: 구간은 코드가 찾는다 (모델 호출 없음)
             return {"messages": [first], "model_calls": state.get("model_calls", 0)}
         try:
