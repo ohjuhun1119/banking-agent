@@ -152,11 +152,13 @@ SWITCH_AWAY = re.compile(r"(?<!보통)(?<!입출금)(?<!자유)(?:%s)\s?(?:말�
 _OWN_LOAN = r"(?<!주택)(?<!주택\s)(?<!아파트)(?<!아파트\s)(?<!부동산)(?<!부동산\s)(?<!토지)(?<!차량)(?<!자동차)담보\s?대출"
 DEPOSIT_LOAN = re.compile(r"(?:해지|해약)[가-힣]{0,3}\s?(?:말고|대신)[^.?!]*" + _OWN_LOAN + "|" + _OWN_LOAN + r"(?:도|은|을)?\s?(?:되|돼|됩|가능|받을\s?수)")
 
+# 통장과 카드를 함께 잃어버렸다는 말: 기본약관 제14 · 15조(사고신고 · 재발급)의 내용이라 카드 상품 질문이 아니다
+LOST_WITH_CARD = re.compile(r"^(?=[^.?!]*(?:통장|도장))(?=[^.?!]*카드)(?=[^.?!]*(?:분실|잃어버|도난|재발급))")
 
 def out_of_scope(question) -> bool:
     if not isinstance(question, str):
         return False
-    if DEPOSIT_LOAN.search(question):
+    if DEPOSIT_LOAN.search(question) or LOST_WITH_CARD.search(question):
         return False
     m = SWITCH_AWAY.search(question)
     if m and OUT_OF_SCOPE_WORDS.search(question[m.end():]) and not DEPOSIT_WORDS.search(question[m.end():]):
