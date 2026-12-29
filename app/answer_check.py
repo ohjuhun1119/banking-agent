@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from decimal import Decimal
+from itertools import combinations
 
 from app.grounding import extract_facts
 
@@ -84,15 +85,31 @@ def not_found_claim(text) -> bool:
     return bool(_NOT_FOUND.search(text)) if isinstance(text, str) else False
 
 
+# 약관의 ½을 모델이 1/2이나 50%로 바꿔 쓴다. 1/2을 1월 2일로 읽어 맞는 답을 버린 적이 있다 (복합 질문 40문항, 2026-12-28)
+_FRACTIONS = {"½": ("1/2", "50%"), "¼": ("1/4", "25%"), "⅓": ("1/3", None), "¾": ("3/4", "75%")}
+_DERIVED = re.compile(r"차이|차액|더\s?(?:많|적|받)|남|잔액|빼|합치|합하|합계|총|모두")      # 이미 나온 두 금액을 더하거나 뺀 값을 말하는 문장
+
+
+def _read_fractions(answer: str, allowed: str) -> str:
+    """허용된 글에 ½이 있으면 답의 1/2은 날짜가 아니라 같은 분수다."""
+    for sign, (plain, _) in _FRACTIONS.items():
+        if sign in allowed:
+            answer = re.sub(rf"(?<![\d/]){plain}(?![\d/])", sign, answer)
+    return answer
+
+
 def ungrounded_values(answer, allowed_texts, today: date | None = None) -> list[str]:
     """답변에 나온 날짜 · 금액 중 허용된 글(사용자 말 · 도구 결과 · 확인된 값)에 없는 것. 오늘 날짜는 허용한다."""
     if not isinstance(answer, str):
         return []
     today = today or date.today()
+    answer = _read_fractions(answer, "\n".join(t for t in allowed_texts if isinstance(t, str)))
     a = extract_facts(answer, today, require_digit=True, normalize=False)     # 답변의 '만원' · '천만 원' 같은 한글 숫자는 읽지 않는다
     ok = extract_facts("\n".join(t for t in allowed_texts if isinstance(t, str)), today)
     years = {today.year} | {d.year for d in ok.dates}
     ok_md = set(ok.month_days) | {(d.month, d.day) for d in ok.dates} | {(today.month, today.day)}     # 연도 없이 쓴 날짜(12월 7일)의 허용 범위
+    derived = {n for x, y in combinations(ok.amounts, 2) for n in (x + y, abs(x - y))}
+    told = {n for s in re.split(r"(?<=[.?!])\s|\n", answer) if _DERIVED.search(s) for n in extract_facts(s, today, require_digit=True, normalize=False).amounts}
     out = []
     for d in sorted(a.dates):                              # 연도까지 쓴 날짜는 같은 날짜여야 한다 (월 · 일만 같다고 통과시키지 않는다)
         if d not in ok.dates and d != today and not ((d.month, d.day) in ok.month_days and d.year in years):
@@ -101,7 +118,7 @@ def ungrounded_values(answer, allowed_texts, today: date | None = None) -> list[
         if md not in ok_md:
             out.append(f"{md[0]}월 {md[1]}일")
     for amount in sorted(a.amounts):
-        if amount >= MIN_AMOUNT and amount not in ok.amounts:
+        if amount >= MIN_AMOUNT and amount not in ok.amounts and not (amount in derived and amount in told):
             out.append(f"{amount:,}원")
     return out
 
@@ -128,7 +145,7 @@ def ungrounded_terms(answer, allowed_texts) -> list[str]:
     if not isinstance(answer, str):
         return []
     allowed = "\n".join(t for t in allowed_texts if isinstance(t, str))
-    ok, bare = set(_terms(allowed)), set(_BARE.findall(allowed))
+    ok, bare = set(_terms(allowed)) | {pct for sign, (_, pct) in _FRACTIONS.items() if pct and sign in allowed}, set(_BARE.findall(allowed))
     # 일수는 도구 결과에 단위 없이 숫자로만 있을 수 있다(elapsed_days: 279). 다른 단위(%, 개월, 년, 회)는 단위까지 같아야 한다
     return [t for t in _terms(answer) if t not in ok and not (t.endswith("일") and not t.endswith("영업일") and t[:-1] in bare)]
 

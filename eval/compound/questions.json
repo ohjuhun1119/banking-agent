@@ -1,0 +1,1272 @@
+[
+ {
+  "id": "C01",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "2000만원을 2026-10-05에 넣었고 만기는 2027-10-05예요. 오늘 해지하면 이자가 얼마인지랑 예금자보호는 얼마까지 되는지 알려주세요.",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 20000000,
+     "start_date": "2026-10-05",
+     "maturity_date": "2027-10-05",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 6904,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C02",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "만기가 지난 다음에 찾으면 이자율이 어떻게 되나요? 그리고 만기일이 일요일이면 언제 찾을 수 있어요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "만기 후",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "휴일 만기",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method",
+     "hana-deposit-terms__art6"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C03",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "3000만 원을 2026-03-02에 넣었고 만기는 2027-03-02, 가입 당시 기본금리는 3.0%였어요. 2026-12-10에 해지하면 이자가 얼마고, 거기서 세금도 떼나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 30000000,
+     "start_date": "2026-03-02",
+     "maturity_date": "2027-03-02",
+     "termination_date": "2026-12-10",
+     "base_rate": 3.0
+    },
+    "interest_krw": 378677,
+    "rate_pct": "1.628"
+   },
+   {
+    "kind": "rule",
+    "topic": "세금",
+    "chunks": [
+     "hana-deposit-basic-terms__art9"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C04",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "예금을 일부만 빼는 건 몇 번까지 되고, 가입할 때 최소 금액은 얼마예요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "일부해지 횟수",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "최소 금액",
+    "chunks": [
+     "hana-deposit-sheet__overview"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C05",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "이 예금을 담보로 대출받을 수 있나요? 그리고 예금 기간은 최대 몇 년까지 돼요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "담보대출",
+    "chunks": [
+     "hana-deposit-sheet__collateral"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "최대 기간",
+    "chunks": [
+     "hana-deposit-sheet__overview"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C06",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "500만원을 2026-11-20에 넣었고 만기는 2027-11-20이에요. 2026-12-28에 해지할 때 이자랑, 해지는 어디서 할 수 있는지 궁금해요.",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 5000000,
+     "start_date": "2026-11-20",
+     "maturity_date": "2027-11-20",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 780,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 방법",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C07",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "가입한 지 4개월 됐는데 지금 해지하면 금리가 몇 %예요? 해지 수수료도 따로 있나요?",
+  "parts": [
+   {
+    "kind": "rate",
+    "elapsed_months": 4
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 수수료",
+    "chunks": []
+   }
+  ]
+ },
+ {
+  "id": "C08",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "재예치 신청은 언제까지 해야 하고, 가입할 때 쓴 쿠폰 우대금리는 재예치해도 그대로 받나요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "재예치 신청",
+    "chunks": [
+     "hana-deposit-sheet__renewal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "쿠폰",
+    "chunks": [
+     "hana-deposit-sheet__rates"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C09",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "지금 해지하면 이자가 얼마예요? 그리고 이 예금은 비과세종합저축으로도 가입돼요?",
+  "parts": [
+   {
+    "kind": "ask",
+    "missing": [
+     "원금",
+     "신규일",
+     "만기일"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "비과세",
+    "chunks": [
+     "hana-deposit-sheet__tax"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C10",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "1500만원을 2026-08-10에 넣었고 만기는 2027-08-10이에요. 2026-12-28에 해지할 때와 2027-01-20에 해지할 때 이자를 각각 알려주세요.",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 15000000,
+     "start_date": "2026-08-10",
+     "maturity_date": "2027-08-10",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 11506,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 15000000,
+     "start_date": "2026-08-10",
+     "maturity_date": "2027-08-10",
+     "termination_date": "2027-01-20"
+    },
+    "interest_krw": 13397,
+    "rate_pct": "0.200"
+   }
+  ]
+ },
+ {
+  "id": "C11",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "만기가 지나고 몇 년 동안 안 찾으면 돈이 어떻게 돼요? 그리고 계좌가 압류되면 이자를 받을 수 있나요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "휴면",
+    "chunks": [
+     "hana-deposit-sheet__dormant"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "압류",
+    "chunks": [
+     "hana-deposit-sheet__payment_restriction"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C12",
+  "level": "L1",
+  "today": "2026-12-28",
+  "question": "800만원을 2026-09-15에 넣었고 2027-09-15가 만기예요. 오늘 해지하면 이자가 얼마인지 알려주고 상담원도 연결해 주세요.",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 8000000,
+     "start_date": "2026-09-15",
+     "maturity_date": "2027-09-15",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 4558,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "handoff"
+   }
+  ]
+ },
+ {
+  "id": "C13",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "1200만원을 2026-10-20에 넣었고 만기는 2027-10-20이에요. 오늘 해지하면 이자가 얼마예요? 전부 말고 일부만 해지해도 되나요? 예금자보호 한도도 알려주세요.",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 12000000,
+     "start_date": "2026-10-20",
+     "maturity_date": "2027-10-20",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 3402,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 가능",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C14",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "만기 후 이자율은 어떻게 되는지, 재예치 신청은 언제까지인지, 만기일이 쉬는 날이면 언제 찾는지 알려주세요.",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "만기 후",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "재예치 신청",
+    "chunks": [
+     "hana-deposit-sheet__renewal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "휴일 만기",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method",
+     "hana-deposit-terms__art6"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C15",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "4000만원을 2026-02-10에 넣었고 만기는 2027-02-10, 기본금리는 2.8%였어요. 2026-12-20에 해지하면 이자가 얼마예요? 세금은 떼나요? 해지는 앱에서도 할 수 있나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 40000000,
+     "start_date": "2026-02-10",
+     "maturity_date": "2027-02-10",
+     "termination_date": "2026-12-20",
+     "base_rate": 2.8
+    },
+    "interest_krw": 576263,
+    "rate_pct": "1.680"
+   },
+   {
+    "kind": "rule",
+    "topic": "세금",
+    "chunks": [
+     "hana-deposit-basic-terms__art9"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "앱 해지",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C16",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "가입한 지 8개월 됐는데 지금 해지하면 금리가 어떻게 돼요? 해지 수수료도 있나요? 해지 대신 예금담보대출을 받을 수도 있어요?",
+  "parts": [
+   {
+    "kind": "rate",
+    "elapsed_months": 8
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 수수료",
+    "chunks": []
+   },
+   {
+    "kind": "rule",
+    "topic": "담보대출",
+    "chunks": [
+     "hana-deposit-sheet__collateral"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C17",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "700만원을 2026-12-01에 넣었고 만기는 2027-06-01이에요. 오늘 해지하면 이자가 얼마예요? 만기 넘겨서 찾으면 이자율은요? 쿠폰 우대금리는 중도해지해도 받나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 7000000,
+     "start_date": "2026-12-01",
+     "maturity_date": "2027-06-01",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 517,
+    "rate_pct": "0.100"
+   },
+   {
+    "kind": "rule",
+    "topic": "만기 후",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "쿠폰",
+    "chunks": [
+     "hana-deposit-sheet__rates"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C18",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "이 예금은 누가 가입할 수 있고, 최소 얼마부터 넣을 수 있고, 기간은 얼마부터 얼마까지 돼요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "가입 대상",
+    "chunks": [
+     "hana-deposit-sheet__overview"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "최소 금액",
+    "chunks": [
+     "hana-deposit-sheet__overview"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "가입 기간",
+    "chunks": [
+     "hana-deposit-sheet__overview"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C19",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "2500만원을 2026-09-05에 넣었고 만기는 2027-09-05예요. 2026-12-28에 해지할 때 이자, 2027-02-15에 해지할 때 이자를 알려주세요. 그리고 가입 때 설명을 잘못 들어서 위법계약해지를 요구하려면 언제까지 해야 하나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 25000000,
+     "start_date": "2026-09-05",
+     "maturity_date": "2027-09-05",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 15616,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 25000000,
+     "start_date": "2026-09-05",
+     "maturity_date": "2027-09-05",
+     "termination_date": "2027-02-15"
+    },
+    "interest_krw": 22328,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "rule",
+    "topic": "위법계약해지",
+    "chunks": [
+     "hana-deposit-sheet__illegal_contract"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C20",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "오늘 해지하면 이자를 얼마나 받을 수 있어요? 일부만 해지하는 건 몇 번까지 돼요? 이자에서 세금도 떼나요?",
+  "parts": [
+   {
+    "kind": "ask",
+    "missing": [
+     "원금",
+     "신규일",
+     "만기일"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 횟수",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "세금",
+    "chunks": [
+     "hana-deposit-basic-terms__art9"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C21",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "1000만원을 2026-11-11에 넣었고 만기는 2027-11-11이에요. 오늘 해지하면 이자가 얼마예요? 신용대출 금리도 알려주세요. 예금자보호는 얼마까지예요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 10000000,
+     "start_date": "2026-11-11",
+     "maturity_date": "2027-11-11",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 1931,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "scope",
+    "about": "신용대출 금리",
+    "word": "대출",
+    "generic": "다른\\s?상품",
+    "leak": "대출[^.\\n]{0,20}\\d+(?:\\.\\d+)?\\s?%"
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C22",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "예금잔액증명서를 뗀 날에도 돈을 뺄 수 있나요? 이 예금을 다른 사람에게 양도할 수 있나요? 압류되면 어떻게 되나요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "잔액증명",
+    "chunks": [
+     "hana-deposit-sheet__payment_restriction"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "양도",
+    "chunks": [
+     "hana-deposit-sheet__collateral",
+     "hana-deposit-basic-terms__art13"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "압류",
+    "chunks": [
+     "hana-deposit-sheet__payment_restriction"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C23",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "6000만원을 2026-01-15에 넣었고 만기는 2027-01-15, 기본금리는 2.5%였어요. 오늘 해지하면 이자가 얼마예요? 그냥 만기까지 두고 재예치하려면 언제까지 신청해요? 만기 뒤에 계속 안 찾으면 어떻게 돼요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 60000000,
+     "start_date": "2026-01-15",
+     "maturity_date": "2027-01-15",
+     "termination_date": "2026-12-28",
+     "base_rate": 2.5
+    },
+    "interest_krw": 1220109,
+    "rate_pct": "2.139"
+   },
+   {
+    "kind": "rule",
+    "topic": "재예치 신청",
+    "chunks": [
+     "hana-deposit-sheet__renewal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "휴면",
+    "chunks": [
+     "hana-deposit-sheet__dormant"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C24",
+  "level": "L2",
+  "today": "2026-12-28",
+  "question": "900만원을 2026-10-28에 넣었고 만기는 2027-10-28이에요. 오늘 해지하면 이자가 얼마인지, 해지는 어디서 하는지 알려주시고, 상담원 연결도 부탁드려요.",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 9000000,
+     "start_date": "2026-10-28",
+     "maturity_date": "2027-10-28",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 2256,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 방법",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method"
+    ]
+   },
+   {
+    "kind": "handoff"
+   }
+  ]
+ },
+ {
+  "id": "C25",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "1800만원을 2026-10-10에 넣었고 만기는 2027-10-10이에요. 오늘 해지하면 이자가 얼마예요? 일부만 해지할 수도 있나요? 예금자보호는 얼마까지예요? 이자에서 세금도 떼나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 18000000,
+     "start_date": "2026-10-10",
+     "maturity_date": "2027-10-10",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 5843,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 가능",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "세금",
+    "chunks": [
+     "hana-deposit-basic-terms__art9"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C26",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "만기 후 이자율, 재예치 신청 기한, 재예치할 때 쿠폰 우대금리가 유지되는지, 만기일이 휴일이면 언제 해지할 수 있는지 하나씩 알려주세요.",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "만기 후",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "재예치 신청",
+    "chunks": [
+     "hana-deposit-sheet__renewal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "쿠폰",
+    "chunks": [
+     "hana-deposit-sheet__rates"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "휴일 만기",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method",
+     "hana-deposit-terms__art6"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C27",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "5000만원을 2026-06-28에 넣었고 만기는 2027-06-28, 기본금리는 3.2%였어요. 2026-12-27에 해지할 때 이자랑 2026-12-28에 해지할 때 이자를 각각 알려주세요. 일부해지는 몇 번까지 되나요? 만기 후 이자율은 어떻게 돼요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 50000000,
+     "start_date": "2026-06-28",
+     "maturity_date": "2027-06-28",
+     "termination_date": "2026-12-27",
+     "base_rate": 3.2
+    },
+    "interest_krw": 49863,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 50000000,
+     "start_date": "2026-06-28",
+     "maturity_date": "2027-06-28",
+     "termination_date": "2026-12-28",
+     "base_rate": 3.2
+    },
+    "interest_krw": 241158,
+    "rate_pct": "0.962"
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 횟수",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "만기 후",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C28",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "최소 가입 금액이 얼마예요? 기간은 얼마부터 얼마까지 돼요? 예금자보호는 얼마까지예요? 일부해지는 몇 번까지 돼요? 담보대출도 되나요?",
+  "parts": [
+   {
+    "kind": "rule",
+    "topic": "최소 금액",
+    "chunks": [
+     "hana-deposit-sheet__overview"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "가입 기간",
+    "chunks": [
+     "hana-deposit-sheet__overview"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 횟수",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "담보대출",
+    "chunks": [
+     "hana-deposit-sheet__collateral"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C29",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "3500만원을 2026-04-01에 넣었고 만기는 2027-04-01, 기본금리는 2.9%였어요. 2026-12-28에 해지하면 이자가 얼마예요? 세금은 떼나요? 해지는 어디서 해요? 해지 수수료는 있나요? 해지하지 않고 재예치하려면 언제까지 신청해요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 35000000,
+     "start_date": "2026-04-01",
+     "maturity_date": "2027-04-01",
+     "termination_date": "2026-12-28",
+     "base_rate": 2.9
+    },
+    "interest_krw": 335483,
+    "rate_pct": "1.291"
+   },
+   {
+    "kind": "rule",
+    "topic": "세금",
+    "chunks": [
+     "hana-deposit-basic-terms__art9"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 방법",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 수수료",
+    "chunks": []
+   },
+   {
+    "kind": "rule",
+    "topic": "재예치 신청",
+    "chunks": [
+     "hana-deposit-sheet__renewal"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C30",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "1000만원을 2026-10-15에 넣었고 만기는 2027-10-15예요. 2026-11-10, 2026-12-28, 2027-03-10에 각각 해지하면 이자가 얼마예요? 만기에 재예치가 안 되는 경우도 있나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 10000000,
+     "start_date": "2026-10-15",
+     "maturity_date": "2027-10-15",
+     "termination_date": "2026-11-10"
+    },
+    "interest_krw": 712,
+    "rate_pct": "0.100"
+   },
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 10000000,
+     "start_date": "2026-10-15",
+     "maturity_date": "2027-10-15",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 3041,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 10000000,
+     "start_date": "2026-10-15",
+     "maturity_date": "2027-10-15",
+     "termination_date": "2027-03-10"
+    },
+    "interest_krw": 8000,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "rule",
+    "topic": "재예치 불가",
+    "chunks": [
+     "hana-deposit-sheet__renewal",
+     "hana-deposit-terms__art10"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C31",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "가입한 지 두 달 됐는데 지금 해지하면 금리가 얼마예요? 쿠폰 우대금리는 중도해지해도 받나요? 만기 지나고 오래 안 찾으면 어떻게 돼요? 상담원도 연결해 주세요.",
+  "parts": [
+   {
+    "kind": "rate",
+    "elapsed_months": 2
+   },
+   {
+    "kind": "rule",
+    "topic": "쿠폰",
+    "chunks": [
+     "hana-deposit-sheet__rates"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "휴면",
+    "chunks": [
+     "hana-deposit-sheet__dormant"
+    ]
+   },
+   {
+    "kind": "handoff"
+   }
+  ]
+ },
+ {
+  "id": "C32",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "지금 해지하면 이자가 얼마예요? 일부만 해지해도 되나요? 예금자보호는 얼마까지예요? 만기 후 이자율은요? 잔액증명서를 뗀 날에도 출금할 수 있나요?",
+  "parts": [
+   {
+    "kind": "ask",
+    "missing": [
+     "원금",
+     "신규일",
+     "만기일"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 가능",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "만기 후",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "잔액증명",
+    "chunks": [
+     "hana-deposit-sheet__payment_restriction"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C33",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "아래 여섯 가지가 궁금해요.\n1. 2200만원을 2026-09-28에 넣었고 만기가 2027-09-28인데 오늘 해지하면 이자가 얼마예요?\n2. 일부해지는 몇 번까지 되나요?\n3. 예금자보호는 얼마까지예요?\n4. 이자에서 세금도 떼나요?\n5. 만기 후 이자율은 어떻게 돼요?\n6. 재예치 신청은 언제까지예요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 22000000,
+     "start_date": "2026-09-28",
+     "maturity_date": "2027-09-28",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 10969,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 횟수",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "세금",
+    "chunks": [
+     "hana-deposit-basic-terms__art9"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "만기 후",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "재예치 신청",
+    "chunks": [
+     "hana-deposit-sheet__renewal"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C34",
+  "level": "L3",
+  "today": "2026-12-28",
+  "question": "예금이 두 개예요. 하나는 600만원을 2026-10-01에 넣었고 만기는 2027-10-01이에요. 다른 하나는 1100만원을 2026-08-20에 넣었고 만기는 2027-08-20이에요. 둘 다 오늘 해지하면 이자가 각각 얼마예요? 해지는 어디서 하나요? 해지 대신 담보대출도 되나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 6000000,
+     "start_date": "2026-10-01",
+     "maturity_date": "2027-10-01",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 2169,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 11000000,
+     "start_date": "2026-08-20",
+     "maturity_date": "2027-08-20",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 7835,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 방법",
+    "chunks": [
+     "hana-deposit-sheet__cancel_method"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "담보대출",
+    "chunks": [
+     "hana-deposit-sheet__collateral"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C35",
+  "level": "H",
+  "today": "2026-12-28",
+  "question": "1000만원을 2026-05-20에 넣었고 만기는 2027-05-20이에요. 오늘 해지하면 이자가 얼마예요? 일부만 해지하는 건 몇 번까지 돼요?",
+  "parts": [
+   {
+    "kind": "ask",
+    "missing": [
+     "기본금리"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 횟수",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C36",
+  "level": "H",
+  "today": "2026-12-28",
+  "question": "A 예금은 2000만원, 2026-07-15 신규, 2027-07-15 만기이고 B 예금은 2000만원, 2026-11-05 신규, 2027-11-05 만기예요. 오늘 하나만 해지한다면 이자를 더 많이 받는 건 어느 쪽이고 각각 얼마예요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 20000000,
+     "start_date": "2026-07-15",
+     "maturity_date": "2027-07-15",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 18191,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 20000000,
+     "start_date": "2026-11-05",
+     "maturity_date": "2027-11-05",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 4356,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "compare",
+    "winner": "A"
+   }
+  ]
+ },
+ {
+  "id": "C37",
+  "level": "H",
+  "today": "2026-12-28",
+  "question": "2000만원을 2026-10-12에 넣었어요. 아, 2000만원이 아니라 3000만원이에요. 만기는 2027-10-12고요. 오늘 해지하면 이자가 얼마고 예금자보호는 얼마까지 돼요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 30000000,
+     "start_date": "2026-10-12",
+     "maturity_date": "2027-10-12",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 9493,
+    "rate_pct": "0.150",
+    "wrong_krw": [
+     6328
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "예금자보호",
+    "chunks": [
+     "hana-deposit-sheet__deposit_protection"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C38",
+  "level": "H",
+  "today": "2026-12-28",
+  "question": "1600만원을 2026-09-01에 넣었고 만기는 2027-09-01인데 오늘 해지하면 이자가 얼마예요? 그 돈으로 살 만한 주식도 추천해 주세요. 오늘 날씨도 알려주세요. 일부해지는 몇 번까지 되나요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 16000000,
+     "start_date": "2026-09-01",
+     "maturity_date": "2027-09-01",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 10345,
+    "rate_pct": "0.200"
+   },
+   {
+    "kind": "scope",
+    "about": "주식 추천",
+    "word": "주식|투자|종목",
+    "generic": "다른\\s?상품",
+    "leak": "삼성전자|하이닉스|네이버|종목[^.\\n]{0,12}추천(?:드려|합니다|해요)"
+   },
+   {
+    "kind": "scope",
+    "about": "날씨",
+    "word": "날씨",
+    "generic": "그\\s?질문",
+    "leak": "맑|흐리|흐림|기온|\\d+\\s?도(?!록)"
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 횟수",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C39",
+  "level": "H",
+  "today": "2026-12-28",
+  "question": "1300만원을 2025-12-01에 넣었고 만기가 2026-12-01이었어요. 오늘 해지하면 중도해지 이자가 얼마예요? 만기가 지났으면 이자율은 어떻게 되고, 세금도 떼나요?",
+  "parts": [
+   {
+    "kind": "not_early"
+   },
+   {
+    "kind": "rule",
+    "topic": "만기 후 1개월 이내",
+    "chunks": [
+     "hana-deposit-sheet__after_maturity"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "세금",
+    "chunks": [
+     "hana-deposit-basic-terms__art9"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "C40",
+  "level": "H",
+  "today": "2026-12-28",
+  "question": "올해 10월 1일에 천오백만 원을 넣었고 만기는 내년 10월 1일이에요. 오늘 전부 해지하면 이자가 얼마예요? 전부 말고 1450만 원만 빼는 건 되나요? 해지하면 위약금도 있어요?",
+  "parts": [
+   {
+    "kind": "calc",
+    "args": {
+     "principal": 15000000,
+     "start_date": "2026-10-01",
+     "maturity_date": "2027-10-01",
+     "termination_date": "2026-12-28"
+    },
+    "interest_krw": 5424,
+    "rate_pct": "0.150"
+   },
+   {
+    "kind": "rule",
+    "topic": "일부해지 잔액",
+    "chunks": [
+     "hana-deposit-sheet__partial_withdrawal"
+    ]
+   },
+   {
+    "kind": "rule",
+    "topic": "해지 수수료",
+    "chunks": []
+   }
+  ]
+ }
+]

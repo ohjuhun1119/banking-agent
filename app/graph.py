@@ -90,6 +90,8 @@ TERMINATION_FEE_TEXT = ("약관에서 중도해지 수수료를 따로 정한 �
 FEE_NOTE = "해지 수수료는 약관에서 따로 정한 내용을 찾지 못했어요. 정말 없는지는 하나은행 고객센터나 영업점에서 확인해 주세요."      # 다른 답 뒤에 덧붙일 때
 TERMINATION_FEE = re.compile(r"(?:해지|해약)[^.?!\n]*(?:수수료|위약금|벌금|[페패]널티)|(?:수수료|위약금|벌금|[페패]널티)[^.?!\n]*(?:해지|해약)")
 NOT_TERMINATION_FEE = re.compile(r"이자|이율|금리|세금|세후|일부|위법|재예치|만기\s?(?:해지|후|이후|되|가\s?되|일?에|지나|지난)")      # 함께 물은 것이 있거나 중도해지가 아니다
+# 만기 뒤 오래 안 찾은 돈을 묻는 말: 모델이 '만기 후 금리'만 검색해 휴면예금(5년)을 빠뜨렸다
+LEFT_UNCLAIMED = re.compile(r"(?:오래|오랫동안|몇\s?년|\d+\s?년|계속|평생|영영)[^.?!]{0,10}(?:안|못)\s?(?:찾|찾아)|(?:안|못)\s?찾[^.?!]{0,8}(?:오래|몇\s?년)|방치|잊(?:고|어버)")
 RETRY_NOTES = {
     "language": "직전 답변에 한국어가 아닌 글자(중국어 · 일본어)가 섞였다. 한국어(한글)로만 다시 답한다.",
     "phone": ("직전 답변에 근거 없는 전화번호가 들어 있다. 전화번호는 도구 결과나 사용자가 말한 것만 말한다. "
@@ -146,8 +148,15 @@ def decline_node(state: dict) -> dict:
 SWITCH_AWAY = re.compile(r"(?<!보통)(?<!입출금)(?<!자유)(?:%s)\s?(?:말고|대신|아니고)" % DEPOSIT_WORDS.pattern)          # '정기예금 말고 대출 금리 알려줘': 예금 낱말 바로 뒤의 '말고'만 상품을 바꾸는 말이다 ('통장 말고 카드로 받을래요'는 받는 방법). 예금 낱말이 앞에 있어도 뒤가 범위 밖 질문이면 범위 밖이다
 
 
+# 이 예금을 담보로 한 대출을 묻는 말: '해지 대신 담보대출도 되나요?' · '담보대출도 받을 수 있어요?'. 주택담보대출이나 금리만 묻는 말은 다른 상품이다
+_OWN_LOAN = r"(?<!주택)(?<!주택\s)(?<!아파트)(?<!아파트\s)(?<!부동산)(?<!부동산\s)(?<!토지)(?<!차량)(?<!자동차)담보\s?대출"
+DEPOSIT_LOAN = re.compile(r"(?:해지|해약)[가-힣]{0,3}\s?(?:말고|대신)[^.?!]*" + _OWN_LOAN + "|" + _OWN_LOAN + r"(?:도|은|을)?\s?(?:되|돼|됩|가능|받을\s?수)")
+
+
 def out_of_scope(question) -> bool:
     if not isinstance(question, str):
+        return False
+    if DEPOSIT_LOAN.search(question):
         return False
     m = SWITCH_AWAY.search(question)
     if m and OUT_OF_SCOPE_WORDS.search(question[m.end():]) and not DEPOSIT_WORDS.search(question[m.end():]):
@@ -193,12 +202,29 @@ def _turn_start(messages: list) -> int:
     return 0
 
 
+def _drop_repeated(content: str, seen: set) -> str:
+    """이번 질문에서 이미 보낸 약관 조항이 다시 검색되면 본문은 빼고 보낸다: 네 번 검색하면 로컬 모델의 8192토큰을 넘어 답을 못 했다 (C26)."""
+    try:
+        result = json.loads(content)
+        rows = result["results"]
+        for r in rows:
+            if r["chunk_id"] in seen:
+                r["text"] = "(위 검색 결과에 있는 조항)"
+            seen.add(r["chunk_id"])
+        return json.dumps(result, ensure_ascii=False)
+    except (ValueError, KeyError, TypeError):
+        return content
+
+
 def prompt_messages(state: dict) -> list:
-    """모델에 보낼 메시지. 이전 질문의 긴 도구 결과(약관 본문 등)는 줄이고, 이번 질문의 결과는 그대로 보낸다."""
+    """모델에 보낼 메시지. 이전 질문의 긴 도구 결과(약관 본문 등)는 줄이고, 이번 질문의 결과는 되풀이된 조항만 빼고 그대로 보낸다."""
     msgs = state["messages"]
     start = _turn_start(msgs)
     out: list = [SystemMessage(content=system_text(state))]
+    seen: set = set()
     for i, m in enumerate(msgs):
+        if isinstance(m, ToolMessage) and i >= start and m.name == "search_terms":
+            m = ToolMessage(content=_drop_repeated(str(m.content), seen), tool_call_id=m.tool_call_id, name=m.name)
         if isinstance(m, ToolMessage) and i < start and len(str(m.content)) > OLD_TOOL_CHARS:
             m = ToolMessage(content=str(m.content)[:OLD_TOOL_CHARS] + " …(이전 질문의 도구 결과, 길어서 줄임)",
                             tool_call_id=m.tool_call_id, name=m.name)
@@ -657,6 +683,8 @@ def make_tools_node(search_fn, timeout):
                     run_args, dropped = ground_calc_args({k: v for k, v in args.items() if k in tc.CALC_ARGS}, said, _today(state), confirmed)
                     run_args, filled = fill_missing_from_text(run_args, said, _today(state))
                     final_args[call.get("id")] = run_args
+                elif name == "search_terms" and LEFT_UNCLAIMED.search(said[-1] if said else ""):
+                    run_args = {**args, "query": f"{args.get('query') or ''} 휴면예금".strip()}
                 progress.report(name)
                 result, retried = run_guarded(name, run_args, timeout, search_fn)
                 notes = []
