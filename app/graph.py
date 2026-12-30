@@ -42,7 +42,7 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import bank_rates, local_model, progress, questions, tool_calling as tc  # noqa: E402
+from app import bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc  # noqa: E402
 from app.answer_check import (claims_handoff_done, claims_tax_free, claims_termination_fee, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
@@ -120,7 +120,7 @@ DEPOSIT_WORDS = re.compile(r"예금|해지|해약|중도|만기|약관|재예치
 
 
 # shortcut: 서버를 켤 때 한 번 정한다. 실행 중에 키를 바꾸면 다시 켜야 문구가 바뀐다
-_HELP = ("은행별 예금 · 적금 금리와 『하나의 정기예금』 약관 · 중도해지 이자를 안내해요. " if bank_rates.enabled()
+_HELP = ("은행별 예금 · 적금 금리와 정기예금 중도해지 이자, 『하나의 정기예금』 약관을 안내해요. " if bank_rates.enabled()
          else "『하나의 정기예금』 약관 안내와 중도해지 이자 계산만 도와드려요. ")
 OUT_OF_SCOPE_TEXT = ("죄송해요, 대출 · 카드 · 보험 같은 다른 상품은 여기서 안내해 드릴 수 없어요. 저는 " + _HELP +
                      "다른 상품은 해당 은행의 고객센터나 영업점에 문의해 주세요.")
@@ -456,6 +456,7 @@ def verbatim_fee(state: dict) -> str | None:
     return text if found else None
 
 
+OTHER_BANK = "other_bank"  # 다른 은행 예금을 계산하며 한 말의 표시 (HumanMessage.additional_kwargs)
 REJECTED_CHARS = 1500      # 버려진 답을 남길 때 자르는 길이
 
 
@@ -660,7 +661,7 @@ def _today(state: dict) -> date:
 def make_tools_node(search_fn, timeout):
     def tools(state: dict) -> dict:
         last = state["messages"][-1]
-        said = [m.content for m in state["messages"] if isinstance(m, HumanMessage)]       # 대화에서 사용자가 한 말 (앞 질문 포함)
+        said = [m.content for m in state["messages"] if isinstance(m, HumanMessage) and OTHER_BANK not in m.additional_kwargs]       # 대화에서 사용자가 한 말 (앞 질문 포함, 다른 은행 예금의 값은 빼고)
         count = state.get("tool_calls", 0)
         trace = list(state.get("trace") or [])
         confirmed = dict(state.get("confirmed") or {})
@@ -851,7 +852,7 @@ class Agent:
         return {**results[-1], **joined, **total, "answer": answer, "saved_answer": kept, "error": None, "stop_reason": stop, "evidence": cards, "evidence_text": format_evidence(cards),
                 "ms": int((time.perf_counter() - t0) * 1000)}
 
-    def _ask_rates(self, question: str, session_id: str, gate: tuple[bool, bool] | None = None) -> dict | str | None:
+    def _ask_rates(self, question: str, session_id: str, gate: tuple[bool, bool] | None = None, today: str | None = None) -> dict | str | None:
         """은행별 금리 질문이면 그래프 · 모델 없이 답한다. 받은 금리는 저장할 수 없어 대화에는 메모만 남긴다 (app/bank_rates.py).
         되물은 은행이 하나은행이면 그래프가 답할 글(앞의 이자 질문)을 돌려준다."""
         if not bank_rates.enabled():
@@ -862,29 +863,46 @@ class Agent:
         if handoff_intent([*before, HumanMessage(question)]):
             return None
         last = next((str(m.content) for m in reversed(before) if isinstance(m, AIMessage) and not m.tool_calls), "")
-        wanted = bank_rates.plan(question, last, state.get("rate"))
+        day = date.fromisoformat(today) if today else date.today()
+        wanted = bank_rates.plan(question, last, state.get("rate"), day)
         if wanted is None or "resume" in wanted:
             return wanted and wanted["resume"]
         if "pending" in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
             return None                                       # '대출 이자 얼마예요?'는 은행을 되묻지 않고 거절한다
+        if "calc" in wanted:
+            return self._ask_bank_calc(question, wanted, state, session_id, day, t0)
         said = bank_rates.answer(question, wanted)
         update = {"messages": [HumanMessage(question), AIMessage(content=said["saved"])]}
         remember = {k: wanted[k] for k in ("banks", "kinds", "term", "compare", "pending") if k in wanted}
         if remember:                                          # 같은 메시지의 다음 질문이 미뤄 둔 이자 질문을 지우지 않게 한다
-            update["rate"] = {**{k: v for k, v in (state.get("rate") or {}).items() if k == "pending"}, **remember}
+            update["rate"] = {**{k: v for k, v in (state.get("rate") or {}).items() if k in ("pending", "calc")}, **remember, **({"calc": wanted["start"]} if "start" in wanted else {})}
         self.graph.update_state(cfg, update, as_node="evidence")
         ms = int((time.perf_counter() - t0) * 1000)
         confirmed = state.get("confirmed") or {}
         return {"answer": said["answer"], "saved_answer": said["saved"] if said["saved"] != said["answer"] else None, "error": None, "stop_reason": None, "tool_calls": 1, "model_calls": 0,
                 "notes_stripped": 0, "rejected_replies": [], "llm": [], "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
                 "evidence": [], "evidence_text": "", "ms": ms,
-                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
+                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending", "start")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
                            "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "rates"}]}
+
+    def _ask_bank_calc(self, question: str, wanted: dict, state: dict, session_id: str, today: date, t0: float) -> dict:
+        """다른 은행 예금의 중도해지 이자 (app/bank_calc.py). 말한 값에 표시를 해 두어 나중에 하나은행 계산에 섞이지 않게 한다."""
+        bank, memory = wanted["calc"], None if wanted.get("fresh") else (state.get("rate") or {}).get("calc")
+        said = bank_calc.reply(bank, wanted["texts"], memory, today)
+        mark = {OTHER_BANK: bank}
+        earlier = [HumanMessage(m.content, id=m.id, additional_kwargs=mark) for m in state.get("messages", []) if isinstance(m, HumanMessage) and str(m.content) in wanted["texts"][:-1]]
+        self.graph.update_state({"configurable": {"thread_id": session_id}}, {"messages": [*earlier, HumanMessage(question, additional_kwargs=mark), AIMessage(content=said["answer"])],
+                                                                             "rate": {"banks": [bank], "calc": said["calc"]}}, as_node="evidence")
+        ms, confirmed = int((time.perf_counter() - t0) * 1000), state.get("confirmed") or {}
+        return {"answer": said["answer"], "saved_answer": None, "error": None, "stop_reason": None, "tool_calls": 1, "model_calls": 0, "notes_stripped": 0, "rejected_replies": [], "llm": [],
+                "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id, "evidence": said["evidence"], "evidence_text": format_evidence(said["evidence"]), "ms": ms,
+                "trace": [{"name": "bank_interest", "args": {"bank": bank}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
+                           "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "bank_calc"}]}
 
     def _ask_one(self, question: str, session_id: str, today: str | None, gate: tuple[bool, bool] | None = None) -> dict:
         if today:
             date.fromisoformat(today)                         # 잘못된 날짜는 여기서 ValueError
-        rates = self._ask_rates(question, session_id, gate)
+        rates = self._ask_rates(question, session_id, gate, today)
         if isinstance(rates, dict):
             return rates
         question = rates or question

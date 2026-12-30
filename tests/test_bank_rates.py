@@ -185,10 +185,10 @@ def test_an_unrelated_reply_to_the_question_goes_on_as_usual(api):
 # ---------- 다른 은행의 해지 이자 ----------
 def test_other_banks_are_not_answered_with_hana_terms(api):
     a, m = agent()
-    assert "신한은행의 중도해지 이자와 약관은 아직" in a.ask("신한은행 예금을 중도해지하면 이자가 얼마예요?", "a")["answer"]
+    assert "신한은행 예금의 중도해지 이자를 계산하려면" in a.ask("신한은행 예금을 중도해지하면 이자가 얼마예요?", "a")["answer"]
     assert "적금의 중도해지 이자" in a.ask("적금 깨면 이자 어떻게 돼요?", "b")["answer"]
     a.ask("국민은행 예금 금리 알려줘", "c")
-    assert "KB국민은행의 중도해지" in a.ask("1000만원 넣고 해지하면 이자가 얼마예요?", "c")["answer"] and m.prompts == []
+    assert "KB국민은행 예금의 중도해지" in a.ask("1000만원 넣고 해지하면 이자가 얼마예요?", "c")["answer"] and m.prompts == []
     a.ask("하나은행 예금을 해지하면 이자가 얼마예요?", "c")
     assert m.prompts
 
@@ -224,11 +224,12 @@ def test_a_deposit_question_is_not_a_yes(api):
     assert [t for t in ("네", "예", "네에", "예예", "네저장해주세요", "응 저장해줘", "그래") if not is_affirmative(t)] == []
 
 
-def test_another_bank_is_not_calculated_and_is_remembered(api):
+def test_another_bank_is_calculated_and_is_remembered(api):
     a, m = agent()
     a.ask(CALC, "s")
-    assert a.ask("신한이요", "s")["answer"].startswith("신한은행의 중도해지 이자")
-    assert a.ask("2000만원이면 이자가 얼마예요?", "s")["answer"].startswith("신한은행의 중도해지 이자") and m.prompts == []
+    assert "기본금리가 필요해요" in a.ask("신한이요", "s")["answer"]
+    assert "12,328원" in a.ask("3%요", "s")["answer"]                        # 3.0% × 30% × 4/12개월 = 0.300%, 150일
+    assert m.prompts == []
 
 
 def test_a_named_bank_and_out_of_scope_questions_are_not_asked_back(api):
