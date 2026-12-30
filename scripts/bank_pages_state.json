@@ -124,21 +124,6 @@
   "rates": "6e2f8e91f4017712",
   "until": null
  },
- "https://www.jejubank.co.kr/hmpg/prdGdnc/sid/mndp.do?mode=detail&prdId=SID_fe60f23f26d04960aaee379e6309f2f0": {
-  "words": "b80b728820e86821",
-  "rates": "98afd531f18ee034",
-  "until": "2027-12-31"
- },
- "https://www.jejubank.co.kr/hmpg/prdGdnc/sid/mndp.do?mode=detail&prdId=SID_2559974f0c9046eda60ddfcf47c054ee": {
-  "words": "b80b728820e86821",
-  "rates": "98afd531f18ee034",
-  "until": "2027-12-31"
- },
- "https://www.jejubank.co.kr/hmpg/prdGdnc/sid/mndp.do?mode=detail&prdId=SID_35b9d491b8fe490fa013163166416904": {
-  "words": "831b9f43a0ae1a8c",
-  "rates": "9d17629d88bd7dee",
-  "until": "2026-12-31"
- },
  "https://www.kebhana.com/cont/info/info01/info0102/index.jsp": {
   "words": "106a2e6090b52cfe",
   "rates": "",
@@ -351,11 +336,6 @@
  },
  "https://www.busanbank.co.kr/vupload/customer/fia/basic/%EA%B1%B0%EC%B9%98%EC%8B%9D%EC%98%88%EA%B8%88%EC%95%BD%EA%B4%80(1)(1).pdf": {
   "words": "cd20d4161be49367",
-  "rates": "",
-  "until": null
- },
- "https://www.jejubank.co.kr/hmpg/csct/useGdnc/useTktm.do": {
-  "words": "46c5c92e0e777e45",
   "rates": "",
   "until": null
  },

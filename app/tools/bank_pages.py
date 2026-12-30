@@ -21,7 +21,6 @@ _SHINHAN = "https://img.shinhan.com/sbank2016/seol/"
 _WOORI = "https://spot.wooribank.com/pot/Dream?withyou="
 _IM = "https://www.imbank.co.kr/upload/newbbs/FNM001/"
 _KN = "https://m.knbank.co.kr/ib20/mnu/"
-_JEJU = "https://www.jejubank.co.kr/hmpg/prdGdnc/sid/mndp.do?mode=detail&prdId=SID_"
 PAGES = {
     "신한은행": {DEPOSIT: [_SHINHAN + "20260921000001830001LC000030.PDF", _SHINHAN + "20260114000000090007LC000030.PDF"], SAVINGS: [_SHINHAN + "20240202000000990013LC000030.PDF"], LOAN: [_SHINHAN + "20260921000001830001LC000030.PDF"]},
     "우리은행": {DEPOSIT: [_WOORI + "PODEP0049"], SAVINGS: [_WOORI + "PODEP0049"], LOAN: [_WOORI + "POLON0075"]},
@@ -33,7 +32,6 @@ PAGES = {
     "토스뱅크": {DEPOSIT: ["https://www.tossbank.com/articles/desired-date-maturity"], SAVINGS: ["https://www.tossbank.com/articles/free-saving-account"]},
     "iM뱅크": {SAVINGS: [_IM + "202506112152328804739597.pdf"], LOAN: [_IM + "202606221010435645102769.pdf"]},
     "경남은행": {DEPOSIT: [_KN + "MBWSFM020101000?FNC_PRD_NO=0000211063&FNC_PRD_DIS_CD=01&historyIgnore=Y"], SAVINGS: [_KN + "MBWSFM030103000?FNC_PRD_NO=0000210389&FNC_PRD_DIS_CD=01&historyIgnore=Y"], LOAN: [_KN + "MBWSFM020101000?FNC_PRD_NO=0000211063&FNC_PRD_DIS_CD=01&historyIgnore=Y"]},
-    "제주은행": {DEPOSIT: [_JEJU + "fe60f23f26d04960aaee379e6309f2f0", _JEJU + "2559974f0c9046eda60ddfcf47c054ee"], SAVINGS: [_JEJU + "35b9d491b8fe490fa013163166416904"]},
 }
 
 # 제목이나 글만으로 상품 이름을 알기 어려운 페이지
@@ -62,6 +60,7 @@ GUIDES = {
 # (은행, 종류, 이름, 주소). 질문에 맞는 페이지를 골라 그때 읽는다. 문서의 글은 저장하지 않는다 (복제를 막는 은행이 있다).
 # 2026-12-30에 하나씩 열어 이름과 내용을 확인했다. KB국민은행 · 광주은행(robots.txt 읽기를 거부) · IBK기업은행 · 카카오뱅크(글을 읽을 수 있는 새 페이지를 찾지 못함)는 없다.
 HOURS, AFTER, TERMS = "이용시간", "만기후", " 약관"
+# 제주은행은 넣지 않는다: 운영 서버(도쿄)와 GitHub에서 연결이 되지 않아 10초를 기다리다 웹 검색으로 넘어갔다 (2026-12-30)
 CATALOG = [
     ("하나은행", "이용시간", "이용시간안내", "https://www.kebhana.com/cont/info/info01/info0102/index.jsp"),
     ("하나은행", "적금", "급여하나 월복리 적금", "https://image.kebhana.com/cont/download/documents/manual/0100272000101_20260731_m.pdf"),
@@ -106,7 +105,6 @@ CATALOG = [
     ("경남은행", "적금", "주거래 프리미엄적금", "https://m.knbank.co.kr/ib20/mnu/MBWSFM030103000?FNC_PRD_NO=0000203950&FNC_PRD_DIS_CD=01"),
     ("전북은행", "이용시간", "이용시간", "https://www.jbbank.co.kr/used_info_time.act"),
     ("부산은행", "예금 약관", "거치식예금약관", "https://www.busanbank.co.kr/vupload/customer/fia/basic/%EA%B1%B0%EC%B9%98%EC%8B%9D%EC%98%88%EA%B8%88%EC%95%BD%EA%B4%80(1)(1).pdf"),
-    ("제주은행", "이용시간", "이용시간안내", "https://www.jejubank.co.kr/hmpg/csct/useGdnc/useTktm.do"),
 ]
 
 NAMES |= {url: name for _, kind, name, url in CATALOG if kind in (DEPOSIT, SAVINGS)}
