@@ -342,3 +342,10 @@ def test_env_secrets_collects_only_long_values_of_secret_looking_variables(monke
     monkeypatch.setenv("TINY_TOKEN", "t" * 4)
     got = env_secrets()
     assert "k" * 20 in got and "p" * 12 in got and "n" * 30 not in got and "t" * 4 not in got
+
+
+def test_days_written_with_a_comma_are_read_whole():
+    from app.answer_check import ungrounded_terms
+    seen = ['{"elapsed_days": 1044, "contract_days": 1096}']
+    assert ungrounded_terms("경과율은 1,044일 / 1,096일이에요. 1,044일(34개월)", seen + ["34개월"]) == []
+    assert ungrounded_terms("1,045일이 지났어요.", seen) == ["1045일"]

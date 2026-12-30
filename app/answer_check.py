@@ -166,12 +166,13 @@ def ungrounded_values(answer, allowed_texts, today: date | None = None) -> list[
 _DATE_LIKE = re.compile(r"\d{4}[-.]\d{1,2}[-.]\d{1,2}|\d{4}년(?:\s?\d{1,2}월(?:\s?\d{1,2}일)?)?|\d{1,2}월\s?\d{1,2}일")   # 날짜 속 숫자는 기간이 아니다
 _TERM = re.compile(r"(\d+(?:\.\d+)?)\s?(%|영업일|개월|일|년|회)")
 _RANGE = re.compile(r"(\d+(?:\.\d+)?)\s?[~∼]\s?(\d+(?:\.\d+)?)\s?(%|영업일|개월|일|년|회)")   # `3~6개월`은 양 끝이 같은 단위다
+_THOUSANDS = re.compile(r"(?<![\d,.])\d{1,3}(?:,\d{3})+(?=\s?(?:영업일|일|개월|회))")      # `1,044일`을 `44일`로 읽지 않는다
 _BARE = re.compile(r"(?<![\d.])(\d+)(?![\d.])")
 
 
 def _terms(text: str) -> list[str]:
     """글에 나온 퍼센트 · 기간 · 횟수를 `0.2%`, `3개월`, `2회` 꼴로 (등장 순서, 같은 값은 한 번). 0.20과 0.2는 같은 값이다."""
-    text = _RANGE.sub(r"\1\3 \2\3", _DATE_LIKE.sub(" ", READ_VALUES_RE.sub("", text)))
+    text = _RANGE.sub(r"\1\3 \2\3", _DATE_LIKE.sub(" ", _THOUSANDS.sub(lambda m: m[0].replace(",", ""), READ_VALUES_RE.sub("", text))))
     out: list[str] = []
     for num, unit in _TERM.findall(text):
         term = format(Decimal(num).normalize(), "f") + unit
