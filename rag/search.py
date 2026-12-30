@@ -15,6 +15,7 @@
 distance는 벡터 코사인 거리(0에 가까울수록 비슷)이며, 어떤 mode든 결과마다 계산해서 거리 한도에 쓴다.
 """
 import os
+import re
 import time
 
 import numpy as np
@@ -44,6 +45,28 @@ def rrf(rankings: list[list[str]], k: int = RRF_K) -> list[tuple[str, float]]:
         for pos, cid in enumerate(ranking, start=1):
             scores[cid] = scores.get(cid, 0.0) + 1.0 / (k + pos)
     return sorted(scores.items(), key=lambda x: (-x[1], x[0]))
+
+
+OVERVIEW = "hana-deposit-sheet__overview"
+_JOIN = r"(?:신규|가입|개설|(?:새로|통장을?|예금을?)\s?만들)"
+_WHERE_TO = r"(?:영업점|창구|지점|은행\s?(?:가|에|방문)|방문|대면|인터넷|앱|어플|하나원큐|스마트폰|모바일|온라인|전화|채널|경로|방법|어디|어떻게)"
+# 상품 개요에만 적힌 것: 가입하는 곳 · 대상 · 금액 · 기간, 이자를 언제 주는지. 이런 질문의 검색은 '영업점'이 든 다른 조항이 앞을 차지해 개요를 놓쳤다 (새 문항 50개, 2026-12-30)
+BASICS = re.compile(rf"{_JOIN}.{{0,20}}{_WHERE_TO}|{_WHERE_TO}.{{0,20}}{_JOIN}|가입\s?(?:대상|자격|조건|금액|기간|가능)|(?:최저|최소|최대)\s?(?:가입|금액|예치|잔액|계약|기간|한도|얼마|며칠|몇)|(?:계약|예치|가입)\s?기간"
+                    r"|일부\s?(?:해지|인출).{0,25}(?:최저|최소|잔액|남)|이자.{0,8}(?:지급\s?(?:방식|방법|시기|주기)|언제|매월|매달|다달이|월마다)|(?:매월|매달|다달이|월별|월)\s?이자|만기\s?일시|(?:법인|개인사업자|미성년|외국인|회사).{0,15}(?:가입|신규|개설|만들)")
+
+
+def with_overview(query: str, **kw) -> dict:
+    """search_terms와 같되, 상품 기본 정보를 묻는 검색에 상품 개요가 빠졌으면 끝에 붙인다."""
+    res = search_terms(query, **kw)
+    if res["status"] == "error" or not BASICS.search(query) or any(r["chunk_id"] == OVERVIEW for r in res["results"]):
+        return res
+    got = get_collection().get(ids=[OVERVIEW], include=["documents", "metadatas"])
+    if not got["ids"]:
+        return res
+    meta = got["metadatas"][0]
+    extra = {"rank": len(res["results"]) + 1, "chunk_id": OVERVIEW, "chunk_type": meta.get("chunk_type"), "text": got["documents"][0],
+             "source": {key: meta[key] for key in SOURCE_KEYS if key in meta}}
+    return {**res, "status": "ok", "results": [*res["results"], extra]}
 
 
 def _where(product, chunk_types):

@@ -15,7 +15,7 @@ from app.scope import FINANCE, OFF_TOPIC_THINGS, STRONG_OVERRIDE, VALUE
 
 HANDOFF_FORM = "상담원 연결을 요청합니다. 문의 내용:"      # 상담원 연결 화면이 붙이는 말 (static/service.js HANDOFF_PREFIX)
 _LIST_MARK = re.compile(r"^[ \t]*(?:\d{1,2}[.)]|[-•*·]|[①-⑳])[ \t]+", re.M)
-_BREAK = re.compile(r"(?<=[?？!])\s*|(?<=[.。])\s+|\n+|,?\s+(?=그리고\s|또한\s)|(?<=주고),?\s+|(?<=주시고),?\s+|(?<=얼마고),?\s+|(?<=얼마이고),?\s+|(?<=궁금하고),?\s+")
+_BREAK = re.compile(r"(?<=[?？!])\s*|(?<=[.。])\s+|\n+|,?\s+(?=그리고\s|또한\s)|(?<=주고),?\s+|(?<=주시고),?\s+|(?<=[주시하마리]고요),?\s+|(?<=드리고),?\s+|(?<=얼마고),?\s+|(?<=얼마이고),?\s+|(?<=궁금하고),?\s+")
 _ASK = re.compile(r"[?？]\s*$|알려|말해\s?[주줘]|가르쳐|설명해|계산해|비교해|답해|궁금|얼마(?!\s?(?:안|전))|어떻게|뭐예요|뭔가요|무엇|알고\s?싶|몇\s?(?:%|퍼센트|프로)|나요|까요|가요\s*[.!]?$|(?:인|은|는)지\s?(?:알|궁)|주세요|해\s?줘|주고$|추천|[가-힣](?:은|도)요\s*[.]?$|(?:되|하|인|있|없|떼|나오)는지\s*[.]?$")
 # 묻는 낱말이 있어도 묻는 문장이 아닌 것: 서두('질문 하나 드려도 될까요?')와 모른다는 말
 _NOT_ASK = re.compile(r"(?:질문|문의|여쭤|물어)[^?]{0,15}(?:될까요|되나요|있어요|있습니다|할게요|드려요|드립니다|싶어요)\s*[.!?？]*$|궁금한\s?(?:게|것이|점이)\s?(?:(?:좀|몇|여러|두|세|네|다섯|\d+)\s?(?:가지|개)?\s?(?:가|정도)?\s?)?(?:있|많)[가-힣]*\s*[.!?？]*$"
@@ -34,6 +34,11 @@ _BARE = re.compile(r"^(?:그리고|또한?|좀|빨리|자세히|자세하게|쉽
 # 한 문장에 묶인 질문과 상담 요청: '수수료가 궁금한데 상담원 연결해 주세요' · '상담원 연결해 주세요 수수료도 궁금해요'
 _ASK_THEN_HANDOFF = re.compile(r"([^.?!？\n]*?)(궁금|알고\s?싶)(?:한데|은데|해서|어서|하니까?|으니까?)요?[,\s]+(?=([^.?!？\n]+))")
 _HANDOFF_THEN_ASK = re.compile(r"([^.?!？\n]*(?:연결|상담|통화)[가-힣]{0,2}\s?(?:좀\s?)?(?:해\s?(?:주세요|줘요?)|부탁(?:해요|드려요|드립니다)))[,\s]+(?=([^.?!？\n]+))")
+# '예금자보호 되나요 상담원 연결해 주세요' · '알려준 다음에 상담원 연결해 줘' · '설명해 주시면서 상담원 연결도 부탁해요'
+_ASKED_THEN_HANDOFF = re.compile(r"([^.?!？\n]*?(?:나요|까요|가요|되죠|(?:알려|설명해|말해|계산해|확인해|가르쳐)\s?(?:주세요|줘요?)))[,\s]+(?=([^.?!？\n]+))"
+                                 r"|([^.?!？\n]*?(?:알려|설명해|말해|계산해|확인해|가르쳐)\s?)(?:준|주신|주시면서|주면서|주시는\s?김에|주는\s?김에)(?:\s?(?:다음|뒤|후)(?:에|엔)?)?[,\s]+(?=([^.?!？\n]+))")
+# '예금자보호 한도랑 상담원 연결 부탁드려요'
+_TOPIC_AND_HANDOFF = re.compile(r"([^.?!？\n]*?[가-힣])(?:이랑|랑|하고|과|와|,)\s+(?=([^.?!？\n]+))")
 _WISH = re.compile(r"(?:싶은데|원하는데)")                   # '상담원 연결하고 싶은데 수수료가 있나요?': 묻기도 하고 요청도 한다
 _TOPICS = [(re.compile(p), name) for p, name in (
     (r"보호", "예금자보호"), (r"세금|세후|과세|원천징수", "세금"), (r"재예치|자동\s?(?:연장|갱신)", "재예치"), (r"일부\s?(?:해지|인출)", "일부해지"),
@@ -46,7 +51,15 @@ def _break_handoff(text: str) -> str:
         if not handoff_request(m[3]) or handoff_request(m[1]) or not FINANCE.search(m[1]):
             return m[0]
         return f"{m[1]}{m[2]}{'해요' if m[2] == '궁금' else '어요'}.\n"
+    def asked_first(m):
+        asked, rest = (m[1], m[2]) if m[1] else (m[3] + "주세요", m[4])
+        return f"{asked}.\n" if handoff_request(rest) and not handoff_request(asked) and not handoff_question(asked) and (FINANCE.search(asked) or OFF_TOPIC_THINGS.search(asked)) else m[0]
+
+    def topic_first(m):
+        return f"{m[1]} 알려 주세요.\n" if handoff_request(m[2]) and re.match(r"(?:상담|직원|사람)", m[2]) and any(p.search(m[1]) for p, _ in _TOPICS) and not _ASK.search(m[1]) and not handoff_request(m[1]) else m[0]
     text = _ASK_THEN_HANDOFF.sub(ask_first, text)
+    text = _ASKED_THEN_HANDOFF.sub(asked_first, text)
+    text = _TOPIC_AND_HANDOFF.sub(topic_first, text)
     return _HANDOFF_THEN_ASK.sub(lambda m: f"{m[1]}.\n" if handoff_request(m[1]) and not handoff_request(m[2]) and _ASK.search(m[2]) and FINANCE.search(m[2]) else m[0], text)
 
 
