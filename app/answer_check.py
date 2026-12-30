@@ -291,6 +291,24 @@ def without_fee_sentences(text: str) -> str:
     return "\n".join(" ".join(s for s in _sentences(line) if not re.search(_FEE, s)) for line in text.split("\n"))
 
 
+_TAX = re.compile(r"소득세|세금|세율|세액|원천징수|세후|과세")
+
+
+def drop_tax_rates(text: str, allowed_texts) -> str:
+    """약관 · 도구 결과 · 사용자 말에 없는 세율을 적은 문장만 지운다: '이자소득세(15.4%)를 떼면 더 적습니다' 때문에 맞게 계산한 이자까지 버리지 않게.
+    금액이 함께 적힌 문장은 답이 같이 지워질 수 있어 그대로 둔다 (뒤의 점검이 답 전체를 다시 쓰게 한다)."""
+    def bad(s):
+        return bool(_TAX.search(s)) and not won_amounts(s) and any(t.endswith("%") for t in ungrounded_terms(s, allowed_texts))
+    if not any(bad(s) for line in text.split("\n") for s in _sentences(line)):
+        return text
+    kept = []
+    for line in text.split("\n"):
+        good = [s for s in _sentences(line) if not bad(s)]
+        if good:
+            kept.append(" ".join(good))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
 def claims_handoff_done(text) -> bool:
     """상담 요청이 접수 · 저장됐거나 상담원이 연결된다고 말하는가. 접수번호는 코드가 저장한 뒤에만 만든다: 모델이 쓴 답변의 접수 주장은 근거가 없다."""
     if not isinstance(text, str):
