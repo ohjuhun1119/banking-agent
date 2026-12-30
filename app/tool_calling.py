@@ -285,7 +285,7 @@ def run_tool(name: str, args: dict | None, search_fn=None, k: int = 5) -> dict:
         if not isinstance(query, str) or not query.strip():
             return {"status": "invalid_input", "message": "검색어(query)가 비어 있습니다. 찾을 내용을 문장으로 넣어 주세요."}
         if search_fn is None:
-            from search import search_terms as search_fn
+            from search import with_overview as search_fn
         try:
             res = _compact_search(search_fn(query.strip(), product=PRODUCT, k=k))   # 상품명은 모델이 아니라 코드가 정한다
         except SystemExit as e:                              # vectorstore가 Ollama 연결 실패를 SystemExit으로 알린다

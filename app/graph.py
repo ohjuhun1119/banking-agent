@@ -49,7 +49,7 @@ from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evide
 from app.elapsed_period import lookup_args  # noqa: E402
 from app.grounding import FIELD_LABELS, describe_dropped, extract_facts, ground_calc_args  # noqa: E402
 from app.llm_metrics import measured_invoke  # noqa: E402
-from app.slots import fill_missing_from_text  # noqa: E402
+from app.slots import fill_missing_from_text, own_values_only  # noqa: E402
 from app.scope import VALUE, awaiting_reply, in_conversation, off_topic, reply_off_topic  # noqa: E402
 from app.tracing import langfuse_config  # noqa: E402
 from app.tools import handoff as hf  # noqa: E402
@@ -726,7 +726,11 @@ def make_tools_node(search_fn, timeout):
                 if name == "calc_interest":                   # 말하지 않은 값은 빼고, 말했는데 모델이 빠뜨린 칸은 채운다
                     ignored = sorted(set(args) - set(tc.CALC_ARGS))      # 도구에 없는 인자 이름(프롬프트의 낱말을 베낀 것 등)은 무시한다
                     run_args, dropped = ground_calc_args({k: v for k, v in args.items() if k in tc.CALC_ARGS}, said, _today(state), confirmed)
-                    run_args, filled = fill_missing_from_text(run_args, said, _today(state))
+                    run_args, others, unsaid = own_values_only(run_args, said, _today(state))
+                    dropped |= others
+                    for k in unsaid:
+                        confirmed.pop(k, None)                # 다른 예금의 값을 이 예금의 확인된 값으로 남기지 않는다
+                    run_args, filled = fill_missing_from_text(run_args, said, _today(state), unsaid)
                     final_args[call.get("id")] = run_args
                 elif name == "search_terms" and LEFT_UNCLAIMED.search(said[-1] if said else ""):
                     run_args = {**args, "query": f"{args.get('query') or ''} 휴면예금".strip()}
