@@ -28,7 +28,7 @@ PAGES = {
     "하나은행": {DEPOSIT: ["https://m.hanabank.com/cont/product/s_product03/1491100_154106.jsp"], SAVINGS: ["https://m.kebhana.com/cont/product/s_product02/1493146_154033.jsp"], LOAN: [_HANA + "mall0802/mall080202/1420298_115196.jsp"]},
     "NH농협은행": {DEPOSIT: [_NH + "10001160_pi.pdf", _NH + "10000779_pi.pdf"], SAVINGS: [_NH + "10000738_pi.pdf", _NH + "10000961_pi.pdf"], LOAN: [_NH + "10001160_pi.pdf", _NH + "10000738_pi.pdf"]},
     "IBK기업은행": {DEPOSIT: ["https://blog.ibk.co.kr/569739"], SAVINGS: ["https://blog.ibk.co.kr/569719"]},
-    "카카오뱅크": {DEPOSIT: ["https://www.kakaobank.com/products/deposit"], SAVINGS: ["https://www.kakaobank.com/products/saving", "https://www.kakaobank.com/products/savings"]},
+    "카카오뱅크": {DEPOSIT: ["https://www.kakaobank.com/products/deposit"], SAVINGS: ["https://www.kakaobank.com/products/savings"]},
     "케이뱅크": {DEPOSIT: ["https://www.kbanknow.com/web/product/deposit/codek-fixed"], SAVINGS: ["https://www.kbanknow.com/web/product/deposit/codek-saving"], LOAN: ["https://www.kbanknow.com/ib20/mnu/FPMLON020000"]},
     "토스뱅크": {DEPOSIT: ["https://www.tossbank.com/articles/desired-date-maturity"], SAVINGS: ["https://www.tossbank.com/articles/free-saving-account"]},
     "iM뱅크": {SAVINGS: [_IM + "202506112152328804739597.pdf"], LOAN: [_IM + "202606221010435645102769.pdf"]},
@@ -40,7 +40,7 @@ PAGES = {
 NAMES = {
     PAGES["신한은행"][DEPOSIT][0]: "신한 슈퍼SOL 웰컴 정기예금", PAGES["신한은행"][DEPOSIT][1]: "신한 SOL메이트 정기예금", PAGES["신한은행"][SAVINGS][0]: "신한 청년 처음적금",
     _WOORI + "PODEP0049": "우리은행 정기예금 · 정기적금 공통 이율표", PAGES["하나은행"][DEPOSIT][0]: "하나의 정기예금", PAGES["하나은행"][SAVINGS][0]: "부자씨 적금", PAGES["하나은행"][LOAN][0]: "하나은행 예금담보대출",
-    PAGES["우리은행"][LOAN][0]: "우리은행 예금담보대출", PAGES["IBK기업은행"][DEPOSIT][0]: "IBK 월지급식 예금(중금채)", PAGES["카카오뱅크"][DEPOSIT][0]: "카카오뱅크 정기예금", PAGES["카카오뱅크"][SAVINGS][0]: "카카오뱅크 자유적금", PAGES["카카오뱅크"][SAVINGS][1]: "카카오뱅크 자유적금",
+    PAGES["우리은행"][LOAN][0]: "우리은행 예금담보대출", PAGES["IBK기업은행"][DEPOSIT][0]: "IBK 월지급식 예금(중금채)", PAGES["카카오뱅크"][DEPOSIT][0]: "카카오뱅크 정기예금", PAGES["카카오뱅크"][SAVINGS][0]: "카카오뱅크 자유적금",
     PAGES["케이뱅크"][DEPOSIT][0]: "코드K 정기예금", PAGES["케이뱅크"][SAVINGS][0]: "코드K 자유적금", PAGES["케이뱅크"][LOAN][0]: "케이뱅크 예금 · 적금 담보대출",
     PAGES["토스뱅크"][DEPOSIT][0]: "토스뱅크 원하는 날 만기되는 정기예금", PAGES["토스뱅크"][SAVINGS][0]: "토스뱅크 자유적금",
 }
@@ -59,6 +59,14 @@ GUIDES = {
 }
 
 
+_HOURS = re.compile(r"주말|토요일|일요일|공휴일에도|밤에|야간|새벽|24시간|몇\s?시|(?:이용|신청|가능한?|해지|영업|운영)\s?시간")
+
+
+def about_hours(text: str) -> bool:
+    """언제 이용할 수 있는지를 묻나. '만기일이 주말이면'은 이용시간이 아니라 상품 조건이다."""
+    return bool(_HOURS.search(re.sub(r"만기[가-힣]{0,2}\s?(?:주말|토요일|일요일|공?휴일)", "", text)))
+
+
 def guide(bank: str, query: str) -> str | None:
     """고객이 직접 확인할 공식 주소. 질문 종류에 맞는 페이지가 없으면 그 은행 홈페이지, 모르는 은행이면 None."""
     kind = kind_of(query)
@@ -68,7 +76,7 @@ def guide(bank: str, query: str) -> str | None:
 
 def kind_of(query: str) -> str | None:
     """검색어가 어느 목록에 해당하나. 외화 · 퇴직연금 · 청약처럼 목록에 없는 상품이면 None."""
-    if re.search(r"외화|달러|퇴직연금|ISA|IRP|청약|신탁|전세|주택", query):
+    if re.search(r"외화|달러|퇴직연금|ISA|IRP|청약|신탁|전세|주택", query) or about_hours(query):      # 이용시간은 상품 페이지에 없다
         return None
     if re.search(r"(?:예금|적금|예\s?·?\s?적금)\s?(?:을\s)?담보|담보\s?대출", query):
         return LOAN

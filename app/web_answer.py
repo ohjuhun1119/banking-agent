@@ -13,7 +13,7 @@ import re
 import time
 from datetime import date
 
-from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 from app import bank_rates, progress, usage
 from app.answer_check import _ROLE_PLAY, claims_handoff_done, env_secrets, foreign_script, handoff_question, leaks_secret, leaks_system_prompt, tool_syntax
@@ -23,6 +23,7 @@ from app.redact import mask
 from app.scope import FINANCE, FOLLOW_UP, FOLLOW_UP_MAX, OFF_TOPIC_REQUEST, OFF_TOPIC_THINGS, STRONG_OVERRIDE
 from app.tools import bank_pages, web_search as w
 
+_AGAIN = "again"                                       # 코드가 시킨 검색의 번호
 MAX_SEARCHES = 3                                       # 질문 하나에 돈이 드는 검색 수이자 도구를 부르는 횟수
 PROMPT = """너는 은행 상품을 안내하는 상담원이다. 오늘은 {today}이다.
 - 답하기 전에 web_search 도구로 그 은행의 공식 자료를 찾는다. 결과가 질문과 맞지 않으면 검색어를 바꿔 다시 찾는다. 모두 {count}번까지 찾을 수 있다.
@@ -54,6 +55,7 @@ _PERSONAL = re.compile(r"(?<![가-힣])(?:제|내|나|저)(?:가|는|도|의)?\s
 _LINK = re.compile(r"\[([^\]]*)\]\([^)\s]*[./][^)]*\)|\(?(?:https?://|www\.)[^\s)<>]+\)?|\(?(?<![\w@.-])(?:[a-z0-9-]+\.)+(?:com|net|org|kr|io|me|ly|gl|info|app|shop|site|xyz|example)\b(?:/[^\s)<>]*)?\)?", re.I)
 _CARD_FIRM = re.compile(r"(?:신한|국민|우리|하나|삼성|현대|롯데|비씨|BC)카드", re.I)      # 은행과 다른 회사라 은행 사이트에 없다
 _NOT_PRODUCT = re.compile(r"채용|입사|취업|주가|(?:사람|직원|담당자)[^.?!]{0,6}(?:얘기|이야기|대화)")
+_AFTER_MATURITY = re.compile(r"만기\s?(?:일\s?)?(?:가\s|이\s)?(?:후|이후|경과|지나|지난|넘)")
 _DEPOSIT_ONLY = re.compile(r"예금|적금|해지|해약")          # 대출을 보다가 이런 말이 나오면 새 질문이다
 
 
@@ -130,6 +132,11 @@ def plan(question: str, last_reply: str, memory: dict | None, wanted: dict | Non
     if named:
         return _route(text, named[0]) if (loan or FINANCE.search(_without_banks(text))) and not bank_rates._TRANSFER.search(text) else None
     return _route(text, None) if (declined and (loan or savings)) or (savings and bank_rates._TERMS_TOPIC.search(text)) or re.search(r"대출[^.?!]{0,10}상환", text) else None
+
+
+def _page_words(question: str) -> str:
+    """답이 있을 만한 페이지의 이름. 첫 검색에 답이 없을 때 검색어에 붙인다 (2026-12-30: 못 찾은 답이 주로 이 세 곳에 있었다)."""
+    return "이용시간 안내" if bank_pages.about_hours(question) else "만기후 금리 변경 공지사항" if _AFTER_MATURITY.search(question) else "상품설명서"
 
 
 def _clean(text: str, sources: list[dict]) -> str:
@@ -220,25 +227,36 @@ def answer(wanted: dict, model, today: date) -> dict:
     def done(text: str, cards=()) -> dict:
         return {"answer": text, "evidence": list(cards), "trace": trace, "llm": llm, "model_calls": len(llm), "rejected": rejected}
 
+    def search(query: str, call_id: str) -> None:
+        progress.report("web_search")
+        t0, words = time.perf_counter(), _page_words(question)
+        if len(trace) >= MAX_SEARCHES:
+            result = {"status": "limit", "message": "더 찾을 수 없다. 지금까지 찾은 자료로 답한다."}
+        else:
+            if (trace or bank_pages.about_hours(question)) and words not in query:
+                query = f"{query} {words}"
+            result = w.web_search(bank, query, today, allow, sources)      # 은행은 코드가 정한 곳만 본다
+            trace.append({"name": w.NAME, "args": {"bank": bank, "query": mask(query)[:200], "urls": [x["url"] for x in result.get("results", [])]}, "status": result["status"],
+                          "ms": int((time.perf_counter() - t0) * 1000), "retried": False, "duplicate": False, "dropped": {}, "filled": {}, "ignored": [], "forced": call_id == _AGAIN})
+        messages.append(ToolMessage(json.dumps(_for_model(result, sources), ensure_ascii=False), tool_call_id=call_id, name=w.NAME))
+
     progress.report("web_search")
-    said = ""
-    for _ in range(MAX_SEARCHES + 2):                  # 다 찾고도 또 찾으려 하면, 못 찾는다고 알리고 한 번 더 답할 기회를 준다
+    said, again = "", False
+    for _ in range(MAX_SEARCHES + 3):                  # 다 찾고도 또 찾으려 하면, 못 찾는다고 알리고 한 번 더 답할 기회를 준다
         reply = call()
         said = str(reply.content or "")
         if not reply.tool_calls:
-            break
+            if again or not sources or not w.not_found(said) or _problem(said) or len(trace) >= MAX_SEARCHES or paid >= MAX_SEARCHES or no_more:
+                break
+            again = True                               # 답이 없다고 하면 답이 있을 만한 페이지로 바꿔 한 번 더 찾는다
+            messages.append(AIMessage("", tool_calls=[{"name": w.NAME, "args": {"bank": bank, "query": question}, "id": _AGAIN}]))
+            search(question, _AGAIN)
+            progress.report("web_read")
+            continue
         said = ""                                      # 도구를 부르며 쓴 말은 답이 아니다
         messages.append(reply)
-        progress.report("web_search")
         for wish in reply.tool_calls:
-            query, t0 = str((wish.get("args") or {}).get("query") or ""), time.perf_counter()
-            if len(trace) >= MAX_SEARCHES:
-                result = {"status": "limit", "message": "더 찾을 수 없다. 지금까지 찾은 자료로 답한다."}
-            else:
-                result = w.web_search(bank, query, today, allow)      # 은행은 코드가 정한 곳만 본다
-                trace.append({"name": w.NAME, "args": {"bank": bank, "query": mask(query)[:200], "urls": [x["url"] for x in result.get("results", [])]}, "status": result["status"],
-                              "ms": int((time.perf_counter() - t0) * 1000), "retried": False, "duplicate": False, "dropped": {}, "filled": {}, "ignored": [], "forced": False})
-            messages.append(ToolMessage(json.dumps(_for_model(result, sources), ensure_ascii=False), tool_call_id=wish.get("id") or "", name=w.NAME))
+            search(str((wish.get("args") or {}).get("query") or ""), wish.get("id") or "")
         if not sources and (no_more or trace[-1]["status"] == "error"):
             return done((LIMIT if no_more else ERROR) + where(bank, question))
         if not sources and len(trace) >= MAX_SEARCHES:

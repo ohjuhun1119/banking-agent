@@ -40,6 +40,8 @@ _AS_OF = re.compile(_DATE + r"[^\S\n]?(?:\([월화수목금토일]\))?\s?(?:기�
 
 
 _NUMBER = re.compile(r"\d\s?%|(?<![\d.])\d\.\d{1,2}(?![\d.])|\d\s?회|\d/10|\d개월|\d분의|[×Xx]\s?\d|\|\s?\d")
+_CLOCK = re.compile(r"\d{1,2}\s?:\s?\d{2}|24\s?시간")
+_DEPOSIT_CLOSE = re.compile(r"(?<!외화)(?:예금|적금|부금)(?:(?!펀드|보험|증권|대출|외화|카드|담보|신탁).){0,60}?해지(?!\s?\(외화)|해지\s?(?:예금|적금)")
 _LOAN = re.compile(r"(?:예금|적금|부금|수신)\s?담보\s?대출|담보\s?제공|대출\s?한도")
 _PARTIAL = re.compile(r"(?:일부|분할|부분)\s?(?:해지|인출|출금|지급)|긴급\s?출금|중도\s?인출")
 _TOPICS = (_LOAN, _PARTIAL, re.compile(r"중도\s?해지\s?(?:이율|이자율|금리|이자)?"), re.compile(r"만기\s?(?:일\s?)?(?:후|이후|경과)"))
@@ -82,9 +84,14 @@ def passage(texts: list[str], query: str, width: int = WIDTH) -> str:
     """글들에서 검색어가 가장 많이 나오는 부분 하나. 받은 전체 글(raw_content)은 앞부분만 올 때가 있어 요약 글(content)도 함께 본다."""
     texts = [re.sub(r"\s+", " ", t).strip() for t in texts if t]
     words = {w for w in re.findall(r"[가-힣A-Za-z]{2,}", query)}
-    topic = topic_of(query)
+    topic, hours, act = topic_of(query), bank_pages.about_hours(query), re.search(r"담보\s?대출|해지|가입|이체|대출", query)
+
+    # 물은 일이 적힌 줄. 해지는 펀드나 외화가 아니라 원화 예금의 것이어야 한다
+    row = _DEPOSIT_CLOSE if act and act[0] == "해지" else re.compile(re.escape(act[0])) if act else None
 
     def score(part):
+        if hours:                                      # 메뉴에도 '예금 · 해지'가 있어 시각이 많은 곳을 고른다
+            return len(_CLOCK.findall(part)) + 40 * bool(row and any(_CLOCK.search(part[m.start():m.end() + 25]) for m in row.finditer(part))) + sum(w in part for w in words)
         return sum(w in part for w in words) * 3 + (answers(part, topic) if topic else len(_NUMBER.findall(part)))
     if not texts:
         return ""
@@ -165,16 +172,18 @@ def official(url: str, bank: str) -> bool:
     return parts.scheme in ("http", "https") and any(host == site or host.endswith("." + site) for site in SITES[bank])
 
 
-def web_search(bank: str, query: str, today: date | None = None, allow=lambda: True) -> dict:
-    """모델에 줄 결과. 유효기간이 끝난 자료와 공식 사이트가 아닌 자료는 빼고, 몇 개를 뺐는지 알린다. allow: 돈이 드는 검색을 하기 직전에 부른다. False면 찾지 않는다."""
+def web_search(bank: str, query: str, today: date | None = None, allow=lambda: True, given: list[dict] = ()) -> dict:
+    """모델에 줄 결과. 유효기간이 끝난 자료와 공식 사이트가 아닌 자료는 빼고, 몇 개를 뺐는지 알린다. allow: 돈이 드는 검색을 하기 직전에 부른다. False면 찾지 않는다.
+    given: 이 질문에 이미 준 자료. 목록의 페이지를 이미 줬으면 다시 주지 않고 웹에서 찾고, 같은 글은 새 자료 뒤에 둔다."""
     if bank not in SITES or not isinstance(query, str) or not query.strip():
         return {"status": "invalid_input", "message": f"bank는 다음 중 하나여야 한다: {', '.join(SITES)}. query에는 찾을 내용을 적는다."}
     today, seen = today or date.today(), {}
     # shortcut: 상품 이름을 말해도 목록의 대표 상품을 먼저 준다. 그 상품이 목록에 없어서 틀리는 일이 보이면 상품 이름으로 가른다
-    _sort(bank_pages.read_all(bank, query), bank, query, today, seen, listed=True)
+    known = {x["url"] for x in given}
+    _sort([p for p in bank_pages.read_all(bank, query) if p["url"] not in known], bank, query, today, seen, listed=True)
     seen = {url: x for url, x in seen.items() if x["fits"]}
     if seen:                                           # 확인해 둔 페이지에 답이 있으면 검색하지 않는다
-        return _result(bank, seen, set())
+        return _result(bank, seen, set(), given)
     try:
         found = _find(bank, mask(query.strip())[:200], allow)
     except NotAllowed:
@@ -187,11 +196,12 @@ def web_search(bank: str, query: str, today: date | None = None, allow=lambda: T
             expired |= _sort(_find(bank, f"{'원화 ' if '예금' in query and '외화' not in query else ''}{mask(query.strip())[:180]} 상품설명서", allow), bank, query, today, seen)
         except Exception:                              # 두 번째 검색이 안 되면 처음 찾은 것만 쓴다
             pass
-    return _result(bank, seen, expired)
+    return _result(bank, seen, expired, given)
 
 
-def _result(bank: str, seen: dict, expired: set) -> dict:
-    ranked = sorted(seen.values(), key=lambda x: (not x["fits"], x["other"] is not None, x["old"]))
+def _result(bank: str, seen: dict, expired: set, given: list[dict] = ()) -> dict:
+    shown = {(x["url"], x["text"]) for x in given}
+    ranked = sorted(seen.values(), key=lambda x: ((x["url"], x["text"]) in shown, not x["fits"], x["other"] is not None, x["old"]))
     usable = [x for x in ranked if x["other"] is None]
     chosen = (usable or ranked)[:LIMIT]
     out = {"status": "ok" if chosen else "not_found", "bank": bank, "results": [
@@ -259,9 +269,13 @@ def products_line(sources: list[dict]) -> str:
 _NOT_FOUND = re.compile(r"(?:찾지|확인하지|확인되지)\s?(?:는\s)?(?:못|않)|찾을 수 없|확인할 수 없|안내드릴 수 없|확인이 어렵|(?:나와|적혀|명시돼|명시되어|안내돼|안내되어|기재돼|기재되어)\s?있지\s?않|단정(?:할\s?수\s?없|하기\s?어렵)|확답(?:하기)?\s?어렵")
 
 
+def not_found(answer: str) -> bool:
+    return bool(_NOT_FOUND.search(answer))
+
+
 def where_to_look(answer: str, bank: str | None, query: str) -> str:
     """답을 찾지 못했다는 답 뒤에 붙일 공식 주소. 찾았으면 빈 글."""
-    url = bank_pages.guide(bank, query) if bank and (not answer.strip() or _NOT_FOUND.search(answer)) else None
+    url = bank_pages.guide(bank, query) if bank and (not answer.strip() or not_found(answer)) else None
     return f"\n\n직접 확인할 곳: {bank} 공식 페이지 {url}" if url else ""
 
 
