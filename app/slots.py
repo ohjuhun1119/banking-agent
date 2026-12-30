@@ -24,12 +24,14 @@ from app.relative_dates import ROLE_FIELD, date_mentions
 from app.tools.dates import add_months
 
 _BASE_RATE = re.compile(r"기본\s?금리\s*(?:는|가|은|이|:)?\s*(?:연\s*)?(\d+(?:\.\d+)?)\s*(?:%|퍼센트|프로)")
+_TERM_THEN_DAY = re.compile(r"((?:년|개월|달)\s?만기)\s+(?=(?:오늘|지금|당장|내일|모레)\s*(?:바로\s*)?(?:해지|해약|깨))")   # '1년 만기 지금 해지': 지금은 만기일이 아니라 해지일이다
 MIN_PRINCIPAL = 1_000_000
 
 
 def message_slots(text: str, today: date) -> dict:
     """한 문장에서 확실하게 읽을 수 있는 값 {칸: 값}."""
-    t = normalize_numerals(text or "")
+    text = _TERM_THEN_DAY.sub(r"\1, ", text or "")
+    t = normalize_numerals(text)
     mentions = date_mentions(t, today)
     slots: dict = {}
     for role, fld in ROLE_FIELD.items():

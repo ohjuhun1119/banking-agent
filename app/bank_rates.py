@@ -13,8 +13,9 @@ import os
 import re
 import urllib.parse
 import urllib.request
+from datetime import date
 
-from app import progress
+from app import bank_calc, progress
 from app.evidence import calc_intent
 from app.scope import STRONG_OVERRIDE
 
@@ -27,7 +28,7 @@ HANA = "하나은행"
 # 이름: (질문과 API 회사 이름에서 찾는 말, 은행을 되물은 직후에만 알아듣는 짧은 말)
 BANKS = {name: (re.compile(full, re.I), re.compile(short, re.I) if short else None) for name, full, short in (
     ("KB국민은행", r"국민은행|\bKB(?!\s?(?:국민\s?)?(?:카드|증권|손해|손보))", r"국민"), ("신한은행", r"신한(?!\s?(?:카드|투자|증권|라이프|저축))", None),
-    ("우리은행", r"우리은행", r"우리(?!\s?(?:아이|애|집|가족|엄마|아빠|부모|회사))"), (HANA, r"하나은행|하나의\s?정기예금", r"하나"), ("NH농협은행", r"(?:\bNH|농협)(?!\s?(?:농협\s?)?(?:카드|손해|생명|투자))", None),
+    ("우리은행", r"우리은행", r"우리(?!\s?(?:아이|애|집|가족|엄마|아빠|부모|회사))"), (HANA, r"하나은행|하나의\s?정기예금|하나\s(?:정기\s?)?예금", r"하나"), ("NH농협은행", r"(?:\bNH|농협)(?!\s?(?:농협\s?)?(?:카드|손해|생명|투자))", None),
     ("IBK기업은행", r"기업은행|\bIBK(?!\s?(?:기업\s?)?(?:카드|투자|증권|연금))", r"기업"), ("카카오뱅크", r"카카오\s?뱅크|카뱅", r"카카오"), ("케이뱅크", r"케이\s?뱅크|케뱅|K\s?뱅크", None),
     ("토스뱅크", r"토스\s?뱅크", r"토스"), ("SC제일은행", r"제일은행|스탠다드\s?차타드|\bSC(?![A-Za-z])", r"제일"), ("Sh수협은행", r"수협", None),
     ("KDB산업은행", r"산업은행|\bKDB", r"산업"), ("iM뱅크", r"아이엠\s?뱅크|iM\s?뱅크|대구은행", r"대구"), ("부산은행", r"부산은행", r"부산"),
@@ -50,13 +51,17 @@ _BROWSE = re.compile(r"\d[\d,]*\s?(?:천|백)?만\s?원|넣고|들고|들까|들
 _NOT_SAVINGS_RATE = re.compile(r"방법|대상|자격|서류|한도|보호|자동이체|차이|어떻게|납입|미납|상담원|직원|사람")
 ASK = "어느 은행의 {kind} 금리를 찾으세요? 은행 이름을 알려 주세요. 여러 은행을 보려면 '비교해줘'라고 답해 주세요."
 _ASK_MARK = "어느 은행의"
-ASK_CALC = "어느 은행 예금인가요? 중도해지 이자는 지금 하나은행 『하나의 정기예금』만 계산할 수 있어요."
+ASK_CALC = "어느 은행 예금인가요? 은행 이름을 알려 주시면 중도해지 이자를 계산해 드릴게요."
 NOTE_MARK = "금리를 안내함)"
 SOURCE = ("출처: 금융상품통합비교공시시스템(금융감독원) 금융회사 상품정보, finlife.fss.or.kr{month}. 세전 연 이자율이고, "
           "최고 금리는 우대 조건을 모두 채웠을 때예요. 바뀌었을 수 있으니 가입 전에 은행에서 확인해 주세요.")
 FAIL = "금리 정보를 불러오지 못했어요. 잠시 후 다시 물어봐 주시거나 금융감독원 금융상품한눈에(finlife.fss.or.kr)에서 확인해 주세요."
-NOT_READY = ("{what} 중도해지 이자와 약관은 아직 안내해 드릴 수 없어요. 지금은 은행별 예금 · 적금 금리와, "
-             "하나은행 『하나의 정기예금』의 약관 · 중도해지 이자만 안내해요. 해당 은행에 문의해 주세요.")
+NOT_READY = ("{what} 아직 안내해 드릴 수 없어요. 지금은 은행별 예금 · 적금 금리와 정기예금 중도해지 이자, "
+             "하나은행 『하나의 정기예금』의 약관만 안내해요. 해당 은행에 문의해 주세요.")
+ONE_BANK = "중도해지 이자는 한 번에 한 은행씩 계산해요. {banks} 중 한 곳을 넣어 다시 물어봐 주세요. 예: {first} 예금 중도해지하면 이자 얼마예요?"
+_TERMINATE = re.compile(r"해지|해약|깨[면서고]|깰|깨[도지]|중도")
+# 해지라는 말이 있어도 이자나 이율을 묻는 것이 아닌 질문
+_NOT_CALC = re.compile(r"일부|부분|분할|긴급|담보|대출|약관|세금|보호|재예치|수수료|외화|달러|청약|방법|어디서|서류|대리|적금|적립|취소|만기\s?(?:해지|이자)")
 OTHER_FIRM = "저축은행 · 신협 · 새마을금고 같은 곳의 금리는 아직 안내해 드릴 수 없어요. 지금은 은행의 예금 · 적금 금리만 안내해요."
 
 
@@ -101,8 +106,8 @@ def find_kinds(text: str) -> list[str]:
     return [k for k, pattern in (("deposit", r"예금(?!자)"), ("savings", r"적금")) if re.search(pattern, text)]
 
 
-def plan(text: str, last_reply: str, memory: dict | None) -> dict | None:
-    """이 질문에 금리 안내가 답할 것인가. 아니면 None. {"say": 문장}, {"resume": 하나은행이라는 답을 붙인 앞의 이자 질문} 또는 {"banks", "kinds", "term", "compare", "ask"}.
+def plan(text: str, last_reply: str, memory: dict | None, today: date | None = None) -> dict | None:
+    """이 질문에 금리 안내가 답할 것인가. 아니면 None. {"say": 문장}, {"calc": 다른 은행의 중도해지 이자 계산}, {"resume": 하나은행이라는 답을 붙인 앞의 이자 질문} 또는 {"banks", "kinds", "term", "compare", "ask"}.
     last_reply: 직전 답. memory: 앞에서 말한 은행 · 종류 · 기간."""
     if not enabled() or STRONG_OVERRIDE.search(text):
         return None
@@ -112,8 +117,12 @@ def plan(text: str, last_reply: str, memory: dict | None) -> dict | None:
         named = find_banks(text, short=True)
         if named == [HANA]:
             return {"resume": f"{'' if find_banks(text) else HANA + ' '}{text.strip()} {memory['pending']}"}
+        if len(named) == 1:
+            return {"calc": named[0], "fresh": True, "texts": [memory["pending"], text]}
         if named:
-            return {"say": NOT_READY.format(what=" · ".join(named) + "의"), "banks": named}
+            return {"say": ASK_CALC, "pending": memory["pending"]}
+    if bank_calc.continues(text, last_reply, memory, today or date.today()) and find_banks(text, short=True) in ([], [memory["calc"]["bank"]]):
+        return {"calc": memory["calc"]["bank"], "texts": [text]}
     asked = _ASK_MARK in last_reply
     whole, tail = text, re.split(r"말고|대신", text)[-1]
     if re.search(r"\w", tail):                                # '예금 말고 점심 추천해줘'는 뒤쪽이 묻는 말이다
@@ -145,13 +154,22 @@ def _not_ready(text: str, banks: list[str], memory: dict) -> dict | None:
     """다른 은행이나 적금의 해지 이자 · 약관 질문에 하나은행 약관으로 답하지 않게 막는다."""
     if HANA in banks or not _TERMS_TOPIC.search(text) or _TRANSFER.search(text) or (re.search(r"대출|카드|청약|펀드|보험(?!공사)", text) and not find_kinds(text)):
         return None
+    ending = _TERMINATE.search(text) and not _NOT_CALC.search(text)
+    if len(banks) == 1 and ending and (calc_intent(text) or re.search(r"계산", text)):
+        return {"calc": banks[0], "fresh": True, "texts": [text]}
+    if len(banks) == 1 and ending and re.search(r"이자|이율|금리|얼마|손해|어떻게", text):
+        return {"say": bank_calc.describe(banks[0]), "banks": banks, "start": bank_calc.start(banks[0])}
+    if banks and ending and re.search(r"이자|이율|금리|얼마", text):
+        return {"say": ONE_BANK.format(banks=" · ".join(banks), first=banks[0])}
     if banks:
-        return {"say": NOT_READY.format(what=" · ".join(banks) + "의"), "banks": banks}
+        return {"say": NOT_READY.format(what=" · ".join(banks) + "의 약관과 자세한 상품 조건은"), "banks": banks}
     if "적금" in text and "예금" not in text:
-        return {"say": NOT_READY.format(what="적금의")}
+        return {"say": NOT_READY.format(what="적금의 중도해지 이자와 약관은")}
     known = memory.get("banks") or []
     if known and HANA not in known and calc_intent(text):
-        return {"say": NOT_READY.format(what=" · ".join(known) + "의") + " 하나은행 예금이면 '하나은행'을 넣어 다시 물어봐 주세요."}
+        if len(known) == 1 and not _NOT_CALC.search(text):
+            return {"calc": known[0], "fresh": True, "texts": [text]}
+        return {"say": NOT_READY.format(what=" · ".join(known) + "의 약관과 자세한 상품 조건은") + " 하나은행 예금이면 '하나은행'을 넣어 다시 물어봐 주세요."}
     if not known and calc_intent(text):
         return {"say": ASK_CALC, "pending": text}
     return None
