@@ -233,6 +233,65 @@
     renderHandoffLog();
   }
 
+  // 추천 질문: 입력창 안, 글 쓰는 줄 아래에 뜬다. 글을 쓰면 숨기고 모두 지우면 다시 보인다
+  var suggestBox = $("suggest-box");
+  var suggestList = $("suggestions");
+  var suggested = [];
+  var picked = -1;
+  var asking = 0;                                      // 늦게 온 추천이 다음 질문 뒤에 뜨지 않게 한다
+  function pick(index) {
+    picked = index;
+    Array.prototype.forEach.call(suggestList.children, function (row, i) { row.setAttribute("aria-selected", i === index ? "true" : "false"); });
+    if (index < 0) question.removeAttribute("aria-activedescendant");
+    else { question.setAttribute("aria-activedescendant", "suggestion-" + index); suggestList.children[index].scrollIntoView({ block: "nearest" }); }
+  }
+  function showSuggestions() {
+    var on = suggested.length > 0 && !busy && question.value === "";
+    suggestBox.hidden = !on;
+    question.setAttribute("aria-expanded", on ? "true" : "false");
+    pick(-1);
+  }
+  function setSuggestions(items) {
+    suggested = items;
+    suggestList.textContent = "";
+    items.forEach(function (text, i) {
+      var row = el("li", "", text);
+      row.id = "suggestion-" + i;
+      row.setAttribute("role", "option");
+      row.addEventListener("click", function () { send(text); });
+      suggestList.appendChild(row);
+    });
+    showSuggestions();
+  }
+  function clearSuggestions() { asking++; setSuggestions([]); }
+  function loadSuggestions() {
+    var mine = ++asking;
+    call("/chat/" + encodeURIComponent(sessionId()) + "/suggestions", { method: "POST" }).then(function (res) {
+      if (mine !== asking || !res || res.status !== 200 || !res.data || !Array.isArray(res.data.items)) return;
+      var atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 40;
+      setSuggestions(res.data.items);
+      if (atEnd) scrollDown();
+    }, function () { /* 추천은 없어도 된다 */ });
+  }
+  function send(text) {
+    if (busy) return;
+    question.value = text;
+    var form = $("chat-form");
+    if (form.requestSubmit) form.requestSubmit();
+    else form.dispatchEvent(new Event("submit", { cancelable: true }));
+  }
+  question.addEventListener("input", showSuggestions);
+  question.addEventListener("keydown", function (ev) {
+    if (suggestBox.hidden || ev.isComposing || ev.keyCode === 229) return;
+    var n = suggested.length;
+    if (ev.key === "ArrowDown") pick((picked + 1) % n);
+    else if (ev.key === "ArrowUp") pick(picked <= 0 ? n - 1 : picked - 1);
+    else if (ev.key === "Enter" && picked >= 0) send(suggested[picked]);
+    else if (ev.key === "Escape") clearSuggestions();
+    else return;
+    ev.preventDefault();
+  });
+
   function failureText(result) {
     var err = result && result.data && result.data.error;
     if (typeof err === "string" && err.indexOf("한도") !== -1) return err;
@@ -247,6 +306,7 @@
     if (!q || busy) return;
     busy = true;
     question.value = "";
+    clearSuggestions();
     addUser(q);
     var bot = addBot("pending");
     var started = Date.now();
@@ -302,6 +362,7 @@
       bot.appendChild(el("p", "", failureText(res)));
     }
     step("질문을 보내는 중입니다", "질문을 보냈습니다");
+    var answered = false;
     var timer = setInterval(function () {
       current.elapsed.textContent = " (" + Math.floor((Date.now() - started) / 1000) + "초)";
     }, 1000);
@@ -315,22 +376,18 @@
         evidence(bot, d.evidence);
         remember(q, d.saved_answer || d.answer);      // 금리 안내는 저장할 수 없어 메모만 남긴다
         rememberRequest(d.answer, q);
+        answered = true;
       } else {
         fail(res);
       }
     }, function () {
       clearInterval(timer);
       fail(null);
-    }).then(function () { busy = false; scrollDown(); question.focus(); });
+    }).then(function () { busy = false; scrollDown(); question.focus(); if (answered) loadSuggestions(); });
   });
 
   Array.prototype.forEach.call(document.querySelectorAll(".faq-item"), function (button) {
-    button.addEventListener("click", function () {
-      question.value = button.getAttribute("data-q");
-      var form = $("chat-form");
-      if (form.requestSubmit) form.requestSubmit();
-      else form.dispatchEvent(new Event("submit", { cancelable: true }));
-    });
+    button.addEventListener("click", function () { send(button.getAttribute("data-q")); });
   });
 
   $("reset").addEventListener("click", function () {
@@ -338,6 +395,7 @@
     call("/chat/" + encodeURIComponent(old), { method: "DELETE" }).then(function () {}, function () {});
     newSession();
     messages.textContent = "";
+    clearSuggestions();
     messages.appendChild(faq);
     $("calc-result").textContent = "";
     question.focus();

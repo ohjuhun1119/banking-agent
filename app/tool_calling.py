@@ -223,6 +223,20 @@ def get_model(variant: str = DEFAULT_VARIANT, extra_tools=(), specs=None):
     raise ToolCallingError(f"알 수 없는 LLM_PROVIDER: {provider!r} (ollama 또는 openai)")
 
 
+def get_plain_model(timeout: float, max_tokens: int = 300):
+    """도구 없이 짧은 글만 쓰는 모델 (추천 질문). 하루 호출 수는 부르는 쪽이 따로 센다. 외부로 보내는 조건과 개인정보 가리기는 get_model과 같다."""
+    if llm_provider() == "ollama":
+        from langchain_ollama import ChatOllama
+        return ChatOllama(model=TOOL_MODEL, temperature=0, num_ctx=NUM_CTX, num_predict=max_tokens, client_kwargs={"timeout": timeout})
+    if llm_provider() != "openai" or os.environ.get("LLM_ALLOW_EXTERNAL") != "1" or not os.environ.get("OPENAI_API_KEY"):
+        raise ToolCallingError("외부 모델을 쓸 수 있는 설정이 아닙니다.")
+    from langchain_core.runnables import RunnableLambda
+    from langchain_openai import ChatOpenAI
+    from app.redact import mask_messages
+    # 생각을 끈다: 켜 두면 생각하는 글이 길이 제한을 다 써서 빈 답이 왔다 (gpt-6-luna, 17번 중 10번, 2026-12-30). 끌 수 없는 모델이면 오류가 나고 정해 둔 질문을 쓴다
+    return RunnableLambda(mask_messages) | ChatOpenAI(reasoning_effort="none", model=active_model_name(), temperature=_api_temperature(), max_tokens=max_tokens, timeout=timeout, max_retries=0) | RunnableLambda(_plain_text)
+
+
 def _to_lc(messages: list[dict]):
     from langchain_core.messages import HumanMessage, SystemMessage
     return [SystemMessage(m["content"]) if m["role"] == "system" else HumanMessage(m["content"]) for m in messages]

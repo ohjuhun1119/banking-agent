@@ -54,8 +54,16 @@
       </div>
     </div>
     <form id="chat-form" class="composer" autocomplete="off">
-      <input id="question" name="question" type="text" maxlength="2000" placeholder="궁금한 점을 입력하세요" aria-label="질문">
-      <button type="submit" class="primary">보내기</button>
+      <div class="ask-box">
+        <div class="ask-row">
+          <input id="question" name="question" type="text" maxlength="2000" placeholder="궁금한 점을 입력하세요" aria-label="질문" role="combobox" aria-autocomplete="none" aria-expanded="false" aria-controls="suggestions">
+          <button type="submit" class="primary">보내기</button>
+        </div>
+        <div id="suggest-box" hidden>
+          <p class="help keys">↑ ↓ 키로 고르고 Enter로 보내기</p>
+          <ul id="suggestions" role="listbox" aria-label="이어서 물어볼 질문"></ul>
+        </div>
+      </div>
     </form>
     <p class="help notice">질문은 서비스 개선을 위해 30일간 저장돼요. 이름, 연락처, 계좌번호 같은 개인정보는 입력하지 마세요.</p>
   </section>
