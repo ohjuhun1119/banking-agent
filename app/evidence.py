@@ -74,7 +74,7 @@ def build_evidence(tool_results: list, rule_lookup=None) -> list[dict]:
     need_rate = any(c.get("status") == "need_base_rate" for c in calc)
     found = _ok_results(tool_results)
     if ok_calc:
-        cards.append(calc_card(ok_calc))
+        cards += [calc_card(c) for c in calc if c.get("status") == "ok"]      # 전액 해지와 일부해지를 함께 물으면 둘 다
     elif lookup:                                                          # 구간 조회: 어느 구간인지 찾은 과정
         cards.append(calc_card(lookup))
     if ok_calc or need_rate or lookup:                                              # 계산 답변: 중도해지 구간표의 출처

@@ -4,7 +4,7 @@
 상대 날짜는 오늘 날짜 기준으로 코드가 계산한다. 모델이 넘긴 날짜가 이 값과 같으면 근거가 있는 값으로 본다.
 
 찾는 표현 (kind)
-  full      2026-01-01 · 2026.1.1 · 2026/01/01 · 2026년 1월 1일 · 20260101
+  full      2026-01-01 · 2026.1.1 · 26.1.1 · 2026/01/01 · 2026년 1월 1일 · 20260101
   monthday  12월 7일 · 1/1  (연도 없음: 올해로 본다)
   relative  어제 · 그제 · 내일 · 모레 · 오늘 · 지금 · 당장 / 올해 · 작년 · 내년 + M월 N일 / 다음 달 · 이번 달 · 지난 달 + N일
 지원하지 않는 것: '7월 말', 'N일 후', '다음 주', '3개월 전' 같은 대략적이거나 계산이 필요한 표현 (정확한 날짜를 되묻는다).
@@ -23,6 +23,7 @@ from datetime import date
 
 _FULL_SEP = re.compile(r"(?<!\d)(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?:\s*일)?(?!\d)")        # 뒤따르는 공백 · 줄바꿈은 날짜에 넣지 않는다
 _TWO_YEAR = re.compile(r"(?<!\d)([23]\d)\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일")      # '26년 7월 1일' = 2026-07-01. shortcut: 20~39년만 2000년대로 읽는다 ('5년 3월 5일'은 기간으로 둔다), 더 넓힐 일이 생기면 범위를 늘린다
+_TWO_SEP = re.compile(r"(?<![\d./-])([23]\d)([./-])(\d{1,2})\2(\d{1,2})(?![\d/-]|\.\d)")      # '26.10.12' = 2026-10-12. 연도 범위는 위와 같다
 _EIGHT = re.compile(r"(?<!\d)(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)(?!\s?원)")
 _YEAR_MD = re.compile(r"(올해|금년|작년|지난해|내년|명년)\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일")
 _MONTH_REL = re.compile(r"(다음\s?달|이번\s?달|지난\s?달|저번\s?달)\s*(\d{1,2})\s*일")
@@ -88,6 +89,7 @@ def find_mentions(text: str, today: date | None = None) -> list[Mention]:
 
     take(_FULL_SEP, lambda m: (lambda d: Mention(d, 0, 0, "full") if d else None)(_safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))))
     take(_TWO_YEAR, lambda m: (lambda d: Mention(d, 0, 0, "full") if d else None)(_safe_date(2000 + int(m.group(1)), int(m.group(2)), int(m.group(3)))))
+    take(_TWO_SEP, lambda m: (lambda d: Mention(d, 0, 0, "full") if d else None)(_safe_date(2000 + int(m.group(1)), int(m.group(3)), int(m.group(4)))))
     take(_EIGHT, lambda m: (lambda d: Mention(d, 0, 0, "full") if d else None)(_safe_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))))
     take(_YEAR_MD, lambda m: (lambda d: Mention(d, 0, 0, "relative") if d else None)(
         _safe_date(today.year + _YEAR_SHIFT[m.group(1)], int(m.group(2)), int(m.group(3)))))
