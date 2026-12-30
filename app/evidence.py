@@ -118,6 +118,8 @@ def format_evidence(cards: list[dict]) -> str:
             lines += [f"  · {f}" for f in c.get("formula", [])]
             lines += [f"  · 가정: {a}" for a in c.get("assumptions", [])]
             lines += [f"  · 주의: {w}" for w in c.get("warnings", [])]
+        elif c.get("kind") == "웹":
+            lines.append(f"- [웹] {c['label']}: {c['title']} ({c['date']}) {c['url']}")
         elif c.get("found") is False:
             lines.append(f"- [약관] {c.get('role')}")
         else:

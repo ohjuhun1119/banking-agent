@@ -83,11 +83,11 @@
 
   // 근거 카드: 조항은 열 때 한 번만 본문을 불러와 보여 주고, 계산은 계산식을 바로 보여 준다
   function evidence(parent, cards) {
-    var items = (cards || []).filter(function (c) { return c && (c.kind === "계산" || c.kind === "약관"); });
+    var items = (cards || []).filter(function (c) { return c && (c.kind === "계산" || c.kind === "약관" || c.kind === "웹"); });
     if (!items.length) return;
     var clauses = items.filter(function (c) { return c.kind === "약관"; }).length;
     var box = el("details", "evidence");
-    box.appendChild(el("summary", "", clauses ? "근거 약관 " + clauses + "건" : "계산 근거"));
+    box.appendChild(el("summary", "", clauses ? "근거 약관 " + clauses + "건" : items.some(function (c) { return c.kind === "웹"; }) ? "찾아본 공식 자료" : "계산 근거"));
     items.forEach(function (c) {
       if (c.kind === "계산") {
         box.appendChild(el("p", "calc", c.summary || "계산 결과"));
@@ -95,6 +95,17 @@
         (c.formula || []).concat((c.assumptions || []).map(function (a) { return "가정: " + a; }), (c.warnings || []).map(function (w) { return "주의: " + w; }))
           .forEach(function (line) { steps.appendChild(el("li", "", line)); });
         box.appendChild(steps);
+      } else if (c.kind === "웹") {
+        var page = el("p", "calc", c.label + ": ");
+        if (/^https:\/\//.test(c.url || "")) {
+          var link = el("a", "", c.title);
+          link.href = c.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          page.appendChild(link);
+        } else page.appendChild(document.createTextNode(c.title));
+        page.appendChild(document.createTextNode(" (" + c.date + ")"));
+        box.appendChild(page);
       } else if (c.chunk_id) {
         var clause = el("details", "clause");
         clause.appendChild(el("summary", "", clauseLabel(c)));

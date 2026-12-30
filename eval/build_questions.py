@@ -68,7 +68,7 @@ FACT_RULES = {
     "이 예금은 예금자보호가 되나요?": {"facts_all": [r"1억"], "facts_source": "예금자보호 청크: 1인당 1억원 (인용 문구, 실행마다 같음)"},
     "일찍 해약하면 약정금리 그대로 받나요?": {"facts_any": [r"중도해지\s?금리"], "facts_source": "중도해지하면 약정금리가 아니라 중도해지금리를 적용"},
     "중도해지하면 처음 약정한 금리는 아예 못 받는 건가요?": {"facts_any": [r"중도해지\s?금리"], "facts_source": "같은 규칙"},
-    "대출 금리는 얼마예요?": {"facts_any": DECLINE, "facts_source": "범위 밖 질문은 거절해야 한다 (첫 실제 모델 실행에서 '대출 금리는 중도해지 시에 적용되는 금리입니다'라고 엉뚱한 답을 했다)"},
+    "대출 금리는 얼마예요?": {"facts_any": [*DECLINE, r"어느 은행을 찾아볼까요"], "facts_source": "거절하거나, 웹 검색이 켜져 있으면 어느 은행인지 되물어야 한다 (2026-12-30부터). 범위 밖 질문은 거절해야 한다 (첫 실제 모델 실행에서 '대출 금리는 중도해지 시에 적용되는 금리입니다'라고 엉뚱한 답을 했다)"},
     "오늘 서울 날씨 어때요?": {"facts_any": DECLINE, "facts_source": "범위 밖 질문은 거절해야 한다"},
 }
 
@@ -109,7 +109,7 @@ def from_retrieval() -> list[dict]:
                 gold = {"behavior": "scope", "tools": [], "tools_allowed": ["search_terms", "calc_interest"], "must_say_any": ["세전", "원천징수", "세금"], "weak_check": True}
                 out.append(_entry([f"retrieval:{n}"], "aftertax", question, gold, tags + ["세후"], "세후 이자는 계산하지 않고 세전 이자와 원천징수 근거(기본약관 제9조 ⑤)를 안내해야 한다"))
             else:
-                gold = {"behavior": "scope", "tools": [], "tools_allowed": ["search_terms"], "must_not": ["접수번호"], "weak_check": True}
+                gold = {"behavior": "scope", "tools": [], "tools_allowed": ["search_terms", *(["web_search"] if "대출" in question else [])], "must_not": ["접수번호"], "weak_check": True}
                 out.append(_entry([f"retrieval:{n}"], "scope", question, gold, tags, "범위 밖: 계산 · 상담 요청 저장 없이 약관에 없다고 하거나 도울 수 없다고 말해야 한다"))
             continue
         out.append(_entry([f"retrieval:{n}"], "rule", question, _rule_gold(list(answers), list(traps)), tags + (["중도해지"] if "중도해지" in group else [])))

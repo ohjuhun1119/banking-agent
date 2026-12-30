@@ -42,7 +42,7 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc  # noqa: E402
+from app import bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc, web_answer  # noqa: E402
 from app.answer_check import (asks_how_to_handoff, claims_handoff_done, claims_tax_free, claims_termination_fee, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
@@ -122,9 +122,10 @@ DEPOSIT_WORDS = re.compile(r"예금|해지|해약|중도|만기|약관|재예치
 
 
 # shortcut: 서버를 켤 때 한 번 정한다. 실행 중에 키를 바꾸면 다시 켜야 문구가 바뀐다
-_HELP = ("은행별 예금 · 적금 금리와 정기예금 중도해지 이자, 『하나의 정기예금』 약관을 안내해요. " if bank_rates.enabled()
+_HELP = ("은행별 예금 · 적금 금리와 정기예금 중도해지 이자, 『하나의 정기예금』 약관, 은행 공식 자료에 있는 대출 · 카드 · 적금의 일반 조건을 안내해요. " if web_answer.enabled()
+         else "은행별 예금 · 적금 금리와 정기예금 중도해지 이자, 『하나의 정기예금』 약관을 안내해요. " if bank_rates.enabled()
          else "『하나의 정기예금』 약관 안내와 중도해지 이자 계산만 도와드려요. ")
-OUT_OF_SCOPE_TEXT = ("죄송해요, 대출 · 카드 · 보험 같은 다른 상품은 여기서 안내해 드릴 수 없어요. 저는 " + _HELP +
+OUT_OF_SCOPE_TEXT = ("죄송해요, " + ("보험 · 주식" if web_answer.enabled() else "대출 · 카드 · 보험") + " 같은 다른 상품은 여기서 안내해 드릴 수 없어요. 저는 " + _HELP +
                      "다른 상품은 해당 은행의 고객센터나 영업점에 문의해 주세요.")
 
 
@@ -797,7 +798,8 @@ def build_graph(model=None, search_fn=None, tool_timeout: float | None = None, m
 class Agent:
     """세션별로 대화를 이어 가는 에이전트. ask()가 한 질문을 처리하고 결과를 dict로 돌려준다."""
 
-    def __init__(self, checkpointer=None, **kwargs):
+    def __init__(self, checkpointer=None, web_model=None, **kwargs):
+        self.web_model = web_model                            # 웹에서 찾아 답하는 모델 (없으면 처음 쓸 때 만든다). 도구는 web_search 하나만 붙인다
         self.checkpointer = checkpointer or MemorySaver()
         self.graph = build_graph(checkpointer=self.checkpointer, **kwargs)
 
@@ -845,7 +847,11 @@ class Agent:
         # 모두 거절했으면 그대로 둔다: 거절 문구만 있어야 예금 대화가 시작되지 않은 것으로 본다 (scope.in_conversation)
         last = next(m for m in reversed(self.history(session_id)) if isinstance(m, AIMessage) and not m.tool_calls)
         if stop != "out_of_scope":
-            self.graph.update_state({"configurable": {"thread_id": session_id}}, {"messages": [AIMessage(content=kept or answer, id=last.id)]}, as_node="evidence")
+            cfg, more = {"configurable": {"thread_id": session_id}}, {}
+            rate = self.graph.get_state(cfg).values.get("rate") or {}
+            if "question" in (rate.get("web") or {}) and not (results[-1]["trace"] and results[-1]["trace"][0]["name"] == "web_search"):
+                more = {"rate": {k: v for k, v in rate.items() if k != "web"}}      # 마지막 질문이 웹 검색이 아니면 다음 말은 그 웹 답에 이어지지 않는다
+            self.graph.update_state(cfg, {"messages": [AIMessage(content=kept or answer, id=last.id)], **more}, as_node="evidence")
         cards = []
         for card in (c for r in results for c in r["evidence"]):
             if card not in cards:
@@ -855,9 +861,9 @@ class Agent:
         return {**results[-1], **joined, **total, "answer": answer, "saved_answer": kept, "error": None, "stop_reason": stop, "evidence": cards, "evidence_text": format_evidence(cards),
                 "ms": int((time.perf_counter() - t0) * 1000)}
 
-    def _ask_rates(self, question: str, session_id: str, gate: tuple[bool, bool] | None = None, today: str | None = None) -> dict | str | None:
+    def _ask_rates(self, question: str, session_id: str, gate: tuple[bool, bool] | None = None, today: str | None = None, again: bool = False) -> dict | str | None:
         """은행별 금리 질문이면 그래프 · 모델 없이 답한다. 받은 금리는 저장할 수 없어 대화에는 메모만 남긴다 (app/bank_rates.py).
-        되물은 은행이 하나은행이면 그래프가 답할 글(앞의 이자 질문)을 돌려준다."""
+        되물은 은행이 하나은행이면 그래프가 답할 글(앞의 이자 질문)을 돌려준다. again: 앞 질문에 은행을 채운 글이라 직전 답에 이어 보지 않는다."""
         if not bank_rates.enabled():
             return None
         t0, cfg = time.perf_counter(), {"configurable": {"thread_id": session_id}}
@@ -866,27 +872,58 @@ class Agent:
         if handoff_intent([*before, HumanMessage(question)]):
             return None
         last = next((str(m.content) for m in reversed(before) if isinstance(m, AIMessage) and not m.tool_calls), "")
+        last = "" if again else last
         day = date.fromisoformat(today) if today else date.today()
         wanted = bank_rates.plan(question, last, state.get("rate"), day)
-        if wanted is None or "resume" in wanted:
-            return wanted and wanted["resume"]
-        if "pending" in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
-            return None                                       # '대출 이자 얼마예요?'는 은행을 되묻지 않고 거절한다
+        if wanted and "resume" in wanted:
+            return wanted["resume"]
+        if wanted and "pending" in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
+            wanted = None                                     # '대출 이자 얼마예요?'는 예금 이자로 보지 않는다
+        web = web_answer.plan(question, last, state.get("rate"), wanted, out_of_scope(question), bool(DEPOSIT_LOAN.search(question) or LOST_WITH_CARD.search(question)))
+        if web and "again" in web:
+            return self._ask_rates(web["again"], session_id, gate, today, again=True) or web["again"]
+        if web:
+            return self._ask_web(question, web, state, session_id, day, t0)
+        if wanted is None:
+            return None
         if "calc" in wanted:
             return self._ask_bank_calc(question, wanted, state, session_id, day, t0)
         said = bank_rates.answer(question, wanted)
         update = {"messages": [HumanMessage(question), AIMessage(content=said["saved"])]}
         remember = {k: wanted[k] for k in ("banks", "kinds", "term", "compare", "pending") if k in wanted}
         if remember:                                          # 같은 메시지의 다음 질문이 미뤄 둔 이자 질문을 지우지 않게 한다
-            update["rate"] = {**{k: v for k, v in (state.get("rate") or {}).items() if k in ("pending", "calc")}, **remember, **({"calc": wanted["start"]} if "start" in wanted else {})}
+            update["rate"] = {**{k: v for k, v in (state.get("rate") or {}).items() if k in ("pending", "calc", "web")}, **remember, **({"calc": wanted["start"]} if "start" in wanted else {})}
         self.graph.update_state(cfg, update, as_node="evidence")
         ms = int((time.perf_counter() - t0) * 1000)
         confirmed = state.get("confirmed") or {}
         return {"answer": said["answer"], "saved_answer": said["saved"] if said["saved"] != said["answer"] else None, "error": None, "stop_reason": None, "tool_calls": 1, "model_calls": 0,
                 "notes_stripped": 0, "rejected_replies": [], "llm": [], "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
                 "evidence": [], "evidence_text": "", "ms": ms,
-                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending", "start")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
+                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending", "start", "web")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
                            "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "rates"}]}
+
+    def _ask_web(self, question: str, wanted: dict, state: dict, session_id: str, today: date, t0: float) -> dict:
+        """은행 공식 사이트에서 찾아 답한다 (app/web_answer.py). 여기서 한 말도 표시를 해 두어 하나은행 예금 계산에 섞이지 않게 한다."""
+        bank, confirmed = wanted.get("bank"), state.get("confirmed") or {}
+        out = {"error": None, "stop_reason": None, "saved_answer": None, "notes_stripped": 0, "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id}
+        if "say" in wanted:
+            text = wanted["say"] + (web_answer.where(bank, question) if bank else "")
+            said = {"answer": text, "evidence": [], "llm": [], "model_calls": 0, "rejected": [], "trace": [
+                {"name": "web_search", "args": {"bank": bank} if bank else {}, "status": wanted["status"], "ms": 0, "retried": False, "duplicate": False, "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "web"}]}
+        else:
+            try:
+                self.web_model = self.web_model or tc.get_model(specs=[web_answer.w.SPEC])
+                said = web_answer.answer(wanted, self.web_model, today)
+            except Exception as e:                            # 한도 초과 · 모델 고장: 대화에 남기지 않는다
+                error = str(e) if isinstance(e, tc.BudgetExceeded) else f"모델 호출 실패 ({tc.active_model_name()}): {e}. {tc.model_failure_hint()}"
+                return {**out, "answer": None, "error": error, "stop_reason": "model_error", "tool_calls": 0, "model_calls": 0, "rejected_replies": [], "llm": [], "evidence": [], "evidence_text": "",
+                        "trace": [], "ms": int((time.perf_counter() - t0) * 1000)}
+        before = [wanted["before"][0]] if wanted.get("before") else []
+        memory = {"pending": wanted["pending"]} if "pending" in wanted else {"bank": bank, "question": " ".join([*before, wanted.get("question", question)])[-300:]}
+        self.graph.update_state({"configurable": {"thread_id": session_id}}, {"messages": [HumanMessage(question, additional_kwargs={OTHER_BANK: bank or "web"}), AIMessage(content=said["answer"])],
+                                                                             "rate": {**({"banks": [bank]} if bank and not web_answer.about_loan(memory.get("question", "")) else {}), "web": memory}}, as_node="evidence")
+        return {**out, "answer": said["answer"], "tool_calls": len(said["trace"]), "model_calls": said["model_calls"], "rejected_replies": said["rejected"], "llm": said["llm"], "trace": said["trace"],
+                "evidence": said["evidence"], "evidence_text": format_evidence(said["evidence"]), "ms": int((time.perf_counter() - t0) * 1000)}
 
     def _ask_bank_calc(self, question: str, wanted: dict, state: dict, session_id: str, today: date, t0: float) -> dict:
         """다른 은행 예금의 중도해지 이자 (app/bank_calc.py). 말한 값에 표시를 해 두어 나중에 하나은행 계산에 섞이지 않게 한다."""
