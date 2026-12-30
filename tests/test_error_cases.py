@@ -135,13 +135,19 @@ def test_case_9_after_six_months_the_base_rate_is_asked_and_the_reason_is_cited(
 
 
 # 10
-def test_case_10_a_partial_termination_question_is_searched_not_calculated_and_the_prompt_asks_for_the_offer():
-    a, m = agent(lambda msgs, n: AIMessage(content="일부해지는 약관에 따라 가능해요."), search_fn=tg.rule_search())
+def test_case_10_a_partial_termination_question_is_searched_not_calculated_and_no_handoff_is_offered():
+    a, m = agent(lambda msgs, n: AIMessage(content="일부해지는 약관에 따라 가능해요.\n\n일부해지와 관련해 상담 요청을 저장할까요? 저장을 원하시면 '네'라고 답해 주세요."), search_fn=tg.rule_search())
     res = a.ask("1,200만 원 예금 중에 300만 원만 먼저 뺄 수 있어요?", "s")
     assert res["trace"][0]["name"] == "search_terms" and res["trace"][0]["forced_kind"] == "search" and not any(t["name"] == "calc_interest" for t in res["trace"])
     assert [c["kind"] for c in res["evidence"]] == ["약관", "약관"]
-    text = g.system_text({"today": TODAY})                                              # 제안 문장은 프롬프트에 의존한다 (모델에 따라 달라질 수 있다)
-    assert "일부해지 질문은 약관 안내만 하고 계산하지 않으며" in text and "상담 요청을 저장할까요?" in text
+    assert res["answer"] == "일부해지는 약관에 따라 가능해요."                          # 묻지 않은 상담 제안은 뺀다: 다음 '네'에 원하지 않은 상담이 저장됐다 (2026-12-30)
+    assert not (a.ask("네", "s")["stop_reason"] or "").startswith("handoff")
+
+
+def test_the_offer_stays_when_the_user_wants_a_person_or_when_it_is_the_whole_answer():
+    for q, reply in (("사람이랑 얘기하면서 일부해지 물어보고 싶어요", "약관에 따라 가능해요. " + g.HANDOFF_CONFIRM_TEXT), ("일부해지는 몇 번까지 돼요?", g.HANDOFF_CONFIRM_TEXT)):
+        state = {"messages": [g.HumanMessage(q)]}
+        assert g.sanitize_reply(AIMessage(content=reply), state)[0].content == reply, q
 
 
 # 11
