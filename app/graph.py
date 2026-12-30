@@ -43,7 +43,7 @@ from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
 from app import bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc  # noqa: E402
-from app.answer_check import (claims_handoff_done, claims_tax_free, claims_termination_fee, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
+from app.answer_check import (asks_how_to_handoff, claims_handoff_done, claims_tax_free, claims_termination_fee, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
 from app.elapsed_period import lookup_args  # noqa: E402
@@ -71,6 +71,8 @@ HANDOFF_OK_TEXT = ("상담 요청을 저장했어요. 접수번호는 {ticket}�
                    "급하시면 하나은행 고객센터나 영업점에 직접 문의해 주세요.")
 HANDOFF_INFO_TEXT = ("상담 수수료나 상담 시간은 여기서 확인할 수 없어요. 하나은행 고객센터나 영업점에 직접 문의해 주세요. "
                      "이 프로그램에는 상담원 연결 기능이 없고, 상담 요청을 남기는 것만 할 수 있어요. " + HANDOFF_CONFIRM_TEXT)
+HANDOFF_HOW_TEXT = ("여기서 상담원에게 바로 연결해 드리는 기능은 없어요. 상담원과 직접 이야기하시려면 하나은행 고객센터나 영업점에 문의해 주세요. "
+                    "여기서는 상담 요청을 남기고 접수번호를 받으실 수 있어요. " + HANDOFF_CONFIRM_TEXT)
 HANDOFF_FAIL_TEXT = "상담 요청을 저장하지 못했어요. 접수되지 않았으니 하나은행 고객센터나 영업점에 직접 문의해 주세요."
 HANDOFF_EMPTY_TEXT = "저장할 질문이 없어요. 상담받고 싶은 내용을 먼저 말씀해 주세요."
 EMPTY_TEXT = "답변을 만들지 못했어요. 질문을 한 번 더 알려주세요."
@@ -135,8 +137,9 @@ def off_topic_node(state: dict) -> dict:
 
 
 def handoff_info_node(state: dict) -> dict:
-    """상담의 비용 · 시간을 묻는 질문: 저장하지 않고 정해진 문구로 답한다 (모델 호출 0회)."""
-    return {"messages": [AIMessage(content=HANDOFF_INFO_TEXT)]}
+    """상담의 비용 · 시간 · 방법을 묻는 질문: 저장하지 않고 정해진 문구로 답한다 (모델 호출 0회)."""
+    asked = str(state["messages"][-1].content)
+    return {"messages": [AIMessage(content=HANDOFF_HOW_TEXT if asks_how_to_handoff(asked) else HANDOFF_INFO_TEXT)]}
 
 
 def decline_node(state: dict) -> dict:
@@ -581,8 +584,8 @@ def make_agent_node(get_model, scope_gate: bool = True):
             llm.append(spent)
             ai, stripped = sanitize_reply(ai, state)          # 내부 메모를 읽어 준 문장은 먼저 잘라 낸다 (점검 · 재시도 전에)
             problem, detail = check_reply(ai, state)
-            # 도구 호출을 글로 쓴 답("calc_interest {...}")은 예금 낱말이 없어도 딴소리가 아니다: 아래에서 다시 시킨다
-            if scope_gate and problem != "syntax" and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
+            # 도구 호출을 글로 쓴 답("calc_interest {...}")은 예금 낱말이 없어도 딴소리가 아니다. 중국어로 새어 나간 답도 마찬가지다 (Q041): 아래에서 다시 시킨다
+            if scope_gate and problem not in ("syntax", "language") and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
                 # 답에 예금 안내 낱말이 하나도 없다: 입력 규칙을 우회한 딴소리는 다시 시키지 않고 바로 고정 문구로 (검색을 강제로 부르지도 않는다: 근거 카드가 붙으면 안 된다)
                 problem = "off_topic"
                 rejected.append(_rejected_record(problem, detail, ai))
@@ -597,7 +600,7 @@ def make_agent_node(get_model, scope_gate: bool = True):
                 ai, again = sanitize_reply(ai, state)
                 stripped += again
                 second, second_detail = check_reply(ai, state)
-                if scope_gate and second != "syntax" and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
+                if scope_gate and second not in ("syntax", "language") and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
                     second = "off_topic"                      # 다시 시킨 답이 딴소리가 됐다
                 if second == "off_topic":
                     rejected.append(_rejected_record(second, second_detail, ai))

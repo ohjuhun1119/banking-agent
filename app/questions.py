@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from app.answer_check import claims_handoff_done, handoff_question, handoff_request, is_affirmative
+from app.answer_check import asks_how_to_handoff, claims_handoff_done, handoff_question, handoff_request, is_affirmative
 from app.evidence import calc_intent
 from app.scope import FINANCE, OFF_TOPIC_THINGS, STRONG_OVERRIDE, VALUE
 
@@ -83,7 +83,7 @@ def split(text: str, confirming: bool = False) -> list[tuple[str, str]]:
                 facts = [*said, lead, *facts]
             units.append([facts, s])
             facts = []
-            if handoff_question(s) and _WISH.search(s):
+            if handoff_question(s) and _WISH.search(s) and not asks_how_to_handoff(s):
                 yes = yes or "상담원 연결 요청"
     if len(units) + bool(yes) < 2:
         return whole
