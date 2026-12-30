@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = Path(os.environ.get("LLM_USAGE_DB", ROOT / "data" / "llm_usage.sqlite3"))
 DEFAULT_LIMIT = 300
 DEFAULT_USER_LIMIT = 30
+DEFAULT_SUGGEST_LIMIT = 100
 DEFAULT_SEARCH_LIMIT, DEFAULT_SEARCH_USER_LIMIT = 25, 10      # Tavily 무료 한도는 한 달 1,000번이다
 current_user: contextvars.ContextVar = contextvars.ContextVar("usage_user", default=None)      # 요청을 처리하는 동안 누구의 호출인지 (api.py가 정한다)
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -94,6 +95,14 @@ def reserve_search(day: str | None = None) -> bool:
             con.executemany("insert into usage_search(day, user_id, calls) values (?, ?, 1) on conflict(day, user_id) do update set calls = calls + 1", [(day, who) for who in limits])
         con.execute("commit")
         return ok
+
+
+def reserve_suggest(day: str | None = None) -> bool:
+    """추천 질문을 만드는 호출 한 번을 답변 호출과 따로 센다. SUGGEST_DAILY_LIMIT: 비우면 100, 0이면 AI로 만들지 않는다."""
+    raw = (os.environ.get("SUGGEST_DAILY_LIMIT") or "").strip()
+    if raw and not raw.isdecimal():
+        raise ValueError(f"SUGGEST_DAILY_LIMIT는 0 이상의 정수여야 합니다: {raw!r}")
+    return reserve(int(raw) if raw else DEFAULT_SUGGEST_LIMIT, "suggest " + (day or today()))[0]      # 같은 표에 이름을 붙여 둔다
 
 
 def used(day: str | None = None) -> int:

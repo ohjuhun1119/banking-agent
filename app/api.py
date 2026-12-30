@@ -42,6 +42,7 @@ from app import accounts  # noqa: E402
 from app import history  # noqa: E402
 from app import local_model  # noqa: E402
 from app import progress  # noqa: E402
+from app import suggest  # noqa: E402
 from app import usage  # noqa: E402
 from app import traces  # noqa: E402
 from app.login_page import SECURITY_HEADERS, render as render_login, render_account  # noqa: E402
@@ -79,7 +80,7 @@ def _key_ok(given: str, key: str) -> bool:
 
 COOKIE_AGE = 60 * 60 * 24 * 7
 _USER_ROUTES = [("GET", re.compile(p)) if m == "GET" else (m, re.compile(p)) for m, p in [
-    ("GET", r"/"), ("POST", r"/chat"), ("POST", r"/chat/stream"), ("DELETE", r"/chat/[^/]+"), ("POST", r"/api/calc"), ("GET", r"/api/chunks/[^/]+"),
+    ("GET", r"/"), ("POST", r"/chat"), ("POST", r"/chat/stream"), ("DELETE", r"/chat/[^/]+"), ("POST", r"/chat/[^/]+/suggestions"), ("POST", r"/api/calc"), ("GET", r"/api/chunks/[^/]+"),
     ("GET", r"/api/me"), ("GET", r"/api/history"), ("DELETE", r"/api/history"), ("POST", r"/logout"), ("GET", r"/static/.*")]]
 _OPEN_PATHS = ("/health", "/login", "/signup")
 
@@ -535,11 +536,21 @@ def chat_progress(req: PublicChatRequest, request: Request):
 @app.delete("/chat/{session_id}")
 def chat_reset(session_id: str, request: Request):
     """그 세션의 대화와 확인된 값을 지운다."""
-    import re
+    get_agent().reset(_own_session(request, session_id))
+    return {"session_id": session_id, "reset": True}
+
+
+def _own_session(request: Request, session_id: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", session_id):
         raise HTTPException(status_code=422, detail="session_id는 영문 · 숫자 · - · _ 64자까지입니다")
-    get_agent().reset(_scoped(_user_id(request), session_id))
-    return {"session_id": session_id, "reset": True}
+    return _scoped(_user_id(request), session_id)
+
+
+@app.post("/chat/{session_id}/suggestions")
+def chat_suggestions(session_id: str, request: Request):
+    """방금 답에 이어 물을 질문 최대 3개 (app/suggest.py). 대화는 이 사용자의 세션에서만 읽고 바꾸지 않는다."""
+    messages, memory = get_agent().talk(_own_session(request, session_id))
+    return {"items": suggest.suggest(messages, memory)}
 
 
 @app.get("/health")

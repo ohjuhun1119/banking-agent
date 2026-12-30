@@ -979,6 +979,12 @@ class Agent:
         return list((snap.values or {}).get("messages", []))
 
 
+    def talk(self, session_id: str = "default") -> tuple[list, dict]:
+        """추천 질문이 읽는 대화와, 앞에서 말한 은행 같은 기억."""
+        values = self.graph.get_state({"configurable": {"thread_id": session_id}}).values or {}
+        return list(values.get("messages", [])), values.get("rate") or {}
+
+
 # ---------- 명령줄 ----------
 def _print_result(res: dict) -> None:
     for r in res.get("rejected_replies") or []:                          # 점검에 걸려 버려진 모델의 원래 답 (진단용)
