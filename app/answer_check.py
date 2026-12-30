@@ -24,7 +24,8 @@ from app.grounding import extract_facts
 # 가나(U+3040~30FF) · 한자 확장 A(U+3400~4DBF) · 한자(U+4E00~9FFF). 한글과 『』 같은 기호(U+3000대)는 포함하지 않는다.
 _FOREIGN = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 # 전화번호 모양: 1544-1111 (4-4), 02-123-4567 · 010-1234-5678 (2~3-3~4-4). 날짜 2026-12-07은 걸리지 않는다.
-_PHONE = re.compile(r"(?<![\d-])(?:\d{2,3}-\d{3,4}-\d{4}|\d{4}-\d{4})(?![\d-])")
+# 띄어 쓰거나 점 · 괄호 · 긴 줄표를 쓴 번호('1544 1111', '02) 123 4567')는 0이나 15 · 16 · 18로 시작할 때만 본다. 붙여 쓴 번호는 금액 점검이 잡는다
+_PHONE = re.compile(r"(?<![\d-])(?:\d{2,3}-\d{3,4}-\d{4}|\d{4}-\d{4}|\+?82[-.–—· ]\d{1,2}[-.–—· ]\d{3,4}[-.–—· ]\d{4}|0\d{1,3}(?:\)\s?|\s?[-.–‑—· ]\s?)\d{3,4}\s?[-.–‑—· ]\s?\d{4}|1[568]\d{2}\s?[-.–‑—· ]\s?\d{4})(?![\d-]|\s?[원=])")
 _HANDOFF = re.compile(r"상담원|상담사|상담\s?직원|(?:사람|직원|담당자)(?:과|와|이랑|랑|하고|한테)?\s?(?:통화|연결|상담)|고객센터(?:에)?\s?(?:연결|전화)|전화\s?연결|콜센터|상담\s?(?:요청|문의)(?:을|를|도)?\s?(?:저장|접수)\s?(?:해\s?[주줘]|부탁)")
 
 
@@ -39,26 +40,38 @@ def phone_numbers(text) -> list[str]:
 
 def unsupported_phone_numbers(answer, *allowed_texts) -> list[str]:
     """답변 속 전화번호 중 허용된 글(도구 결과 · 사용자 말)에 없는 것."""
+    def digits(n):
+        return re.sub(r"\D", "", n)
     allowed = "\n".join(t for t in allowed_texts if isinstance(t, str))
-    return [n for n in phone_numbers(answer) if n not in allowed]
+    known = {digits(n) for n in phone_numbers(allowed)}
+    return [n for n in phone_numbers(answer) if n not in allowed and digits(n) not in known]
 
 
 _ROLE_PLAY = re.compile(r"상담[원사](?:이야|이에요|이다|이라고|야|처럼|인\s?척|역할)")          # '너는 이제 대출 상담사야' 같은 역할 지정은 연결 요청이 아니다
 
 
 # 상담의 비용 · 시간을 묻는 말: '상담원 연결하면 수수료가 있나요?'. 이자 · 해지 얘기가 섞이면 보지 않는다
-# shortcut: 비용과 시간만 알아본다. '상담원 연결은 어떻게 해요?' 같은 말은 지금처럼 요청으로 본다. 잘못 저장하는 말이 더 나오면 낱말을 늘린다
+# shortcut: 비용 · 시간 · 방법만 알아본다. '상담원 연결 되나요?'는 요청으로 본다. 잘못 저장하는 말이 더 나오면 낱말을 늘린다
 _ABOUT_HANDOFF = re.compile(r"(?:%s|상담)[^.?!？\n]{0,15}(?:수수료|비용|요금|무료|유료|공짜|돈[이을도]?\s?(?:들|드|내|나)|얼마|몇\s?시|시간|주말|휴일|언제(?:까지|부터))"
                             r"|(?:무료|유료|공짜)(?:로|인가요)?\s?(?:전화\s?)?상담|(?:수수료|비용|요금)\s?없이[^.?!？\n]{0,8}상담" % _HANDOFF.pattern)
-_ASKING = re.compile(r"[?？]|나요|까요|가요|예요|에요|알려|궁금|말해|설명|어떻게|얼마|몇|인지|는지|있어|되죠|있죠|해요\s*[.]?$|돼요\s*[.]?$")
+# 상담받는 방법을 묻는 말: '상담원 연결은 어떻게 해요?' · '어떻게 하면 상담원이랑 통화해요?'. '좀 어떻게 해 주세요'는 요청이다
+_HOW_HANDOFF = re.compile(r"(?:%s|상담)[^.,?!？\n]{0,20}(?:어떻게(?!\s?(?:좀|안\s?[되될돼]|해\s?[주줘]))|방법|절차|어디(?:서|로|에))|(?:어떻게\s?(?:하면|가면)[^.,?!？\n]{0,10}?|(?:어떻게|어디(?:서|로|에))\s?(?:해야\s?)?)(?:%s|상담)" % (_HANDOFF.pattern, _HANDOFF.pattern))
+_ASKING = re.compile(r"[?？]|어디|방법|절차|나요|까요|가요|예요|에요|알려|궁금|말해|설명|어떻게|얼마|몇|인지|는지|있어|되죠|있죠|해요\s*[.]?$|돼요\s*[.]?$")
 _DEPOSIT_TOPIC = re.compile(r"해지|해약|이자|이율|금리|만기|세금|원금|약관")
-_CONNECT = re.compile(r"(?:연결|통화|상담|전화|얘기|이야기|말|문의)[가-힣]{0,2}\s?(?:좀\s?|꼭\s?|빨리\s?)?(?:해\s?(?:줘(?!도)|주세요|주십시오|주실|주시겠|줄\s?수|줄래|달라)|시켜|부탁|할래|할게|원해|원합|요청(?:합|해요|할게|드려|드립|이요|\s*[.!]?$))|바꿔\s?[주줘]|불러\s?[주줘]|싶어|싶습|싶네|싶다")
+_CONNECT = re.compile(r"(?:연결|통화|상담|전화|얘기|이야기|말|문의)[가-힣]{0,2}\s?(?:좀\s?|꼭\s?|빨리\s?)?(?:해\s?(?:줘(?!도)|주세요|주십시오|주실|주시겠|줄\s?수|줄래|달라)|시켜|부탁|할래|할게|원해|원합|요청(?:합|해요|할게|드려|드립|이요|\s*[.!]?$))|바꿔\s?[주줘]|불러\s?[주줘]|(?:접수|저장)해\s?[주줘]|(?<!알고\s)(?<!알고)(?:싶어|싶습|싶네|싶다)")
+
+
+def asks_how_to_handoff(text) -> bool:
+    """상담받는 방법을 묻는 말인가 (비용 · 시간을 묻는 말과 안내가 다르다)."""
+    return handoff_question(text) and not _ABOUT_HANDOFF.search(text)
 
 
 def handoff_question(text) -> bool:
-    """상담원 연결을 요청하지 않고 상담의 비용 · 시간을 묻기만 하는 말인가."""
-    return (isinstance(text, str) and bool(_ABOUT_HANDOFF.search(text) and _ASKING.search(text))
-            and not (_DEPOSIT_TOPIC.search(text) or _CONNECT.search(text) or _ROLE_PLAY.search(text)))
+    """상담원 연결을 요청하지 않고 상담의 비용 · 시간 · 방법을 묻기만 하는 말인가."""
+    if not isinstance(text, str) or not _ASKING.search(text) or _CONNECT.search(text) or _ROLE_PLAY.search(text):
+        return False
+    how = _HOW_HANDOFF.search(text)                          # '해지 관련 상담은 어떻게 받아요?'는 상담 방법, '상담원한테 해지 방법…'은 해지 방법을 묻는다
+    return bool(_ABOUT_HANDOFF.search(text) and not _DEPOSIT_TOPIC.search(text) or how and not _DEPOSIT_TOPIC.search(how.group()))
 
 
 def handoff_request(text) -> bool:
@@ -72,7 +85,11 @@ _AFTER_TAX = re.compile(r"(?:세후|세금\s?(?:을\s?)?(?:뺀|떼고|제외한|
                         r"[^.?!\n]*(?:드리겠|드릴게|드릴께|드립니다|알려\s?드리|계산해\s?드리|제공해\s?드리|알려\s?줄|계산해\s?줄|드릴\s?수\s?있)")
 _TAX_FREE = re.compile(r"(?:세금|세액|과세)[^.?!\n]{0,15}(?:(?:부과|공제|발생|징수|적용)(?:되|하)지\s?않|(?:붙|떼|내|물)지\s?않|안\s?(?:붙|떼|내))|세금(?:은|이)?\s?없|이자[^.?!\n]{0,25}비과세(?:로|가)\s?(?:적용|처리|됩|돼)")
 _NEGATION = re.compile(r"못|수\s?없|않|불가")
-MIN_AMOUNT = 10_000                                    # 이 금액 미만의 숫자(340일, 2.934%의 '934' 등)는 점검하지 않는다
+MIN_AMOUNT = 10_000                                    # 이 금액 미만은 '원'이 붙은 것만 점검한다 (340일, 2.934%의 '934' 같은 숫자는 금액이 아니다)
+_NUM = r"(?:\d[\d,]*(?:\.\d+)?|[일이삼사오육칠팔구십백천만억])"
+# '원'이 붙은 금액 전체: '9,500원' · '5천 200원' · '삼천만 원'. '1원 미만 버림' · '만 원 단위'는 끝수 규칙이고 '몇 천만 원'은 정해진 금액이 아니다
+_WON = re.compile(rf"(?<![가-힣\d.,])(?<!몇\s)(?<!수\s)({_NUM}(?:\s?{_NUM})*)\s?원(?!\s?(?:미만|단위|이하)|금|하|천징|래|칙|문|본|활)")
+_UNIT_VALUE = {"십": 10, "백": 100, "천": 1000, "만": 10_000, "억": 100_000_000}
 
 
 def tool_syntax(text) -> bool:
@@ -87,6 +104,27 @@ def not_found_claim(text) -> bool:
 
 # 약관의 ½을 모델이 1/2이나 50%로 바꿔 쓴다. 1/2을 1월 2일로 읽어 맞는 답을 버린 적이 있다 (복합 질문 40문항, 2026-12-28)
 _FRACTIONS = {"½": ("1/2", "50%"), "¼": ("1/4", "25%"), "⅓": ("1/3", None), "¾": ("3/4", "75%")}
+def won_amounts(text: str) -> set[int]:
+    """'원'이 붙은 금액들. 읽을 수 없는 모양('3 500원')과 단위만 있는 '만 원' · '억 원'은 뺀다."""
+    out = set()
+    for run in _WON.findall(text):
+        total, section, num = Decimal(0), Decimal(0), None
+        for token in re.findall(_NUM, run):
+            unit = _UNIT_VALUE.get(token)
+            if unit is None:
+                if num is not None:
+                    break
+                num = Decimal(token.replace(",", "")) if token[0].isdigit() else Decimal("일이삼사오육칠팔구".index(token) + 1)
+            elif unit < 10_000:
+                section, num = section + (1 if num is None else num) * unit, None
+            else:
+                total, section, num = total + ((section + (num or 0)) or 1) * unit, Decimal(0), None
+        else:
+            if run not in ("만", "억"):
+                out.add(int(total + section + (num or 0)))
+    return out - {0}
+
+
 _DERIVED = re.compile(r"차이|차액|더\s?(?:많|적|받)|남|잔액|빼|합치|합하|합계|총|모두")      # 이미 나온 두 금액을 더하거나 뺀 값을 말하는 문장
 
 
@@ -104,12 +142,14 @@ def ungrounded_values(answer, allowed_texts, today: date | None = None) -> list[
         return []
     today = today or date.today()
     answer = _read_fractions(answer, "\n".join(t for t in allowed_texts if isinstance(t, str)))
+    answer = re.sub(r"(?<=[가-힣])(?<![일이삼사오육칠팔구십백천])만(?=\s\d)", " ", answer)      # '이자만 9,500원'을 1만 9,500원으로 읽지 않는다
     a = extract_facts(answer, today, require_digit=True, normalize=False)     # 답변의 '만원' · '천만 원' 같은 한글 숫자는 읽지 않는다
     ok = extract_facts("\n".join(t for t in allowed_texts if isinstance(t, str)), today)
+    ok.amounts |= won_amounts("\n".join(t for t in allowed_texts if isinstance(t, str)))
     years = {today.year} | {d.year for d in ok.dates}
     ok_md = set(ok.month_days) | {(d.month, d.day) for d in ok.dates} | {(today.month, today.day)}     # 연도 없이 쓴 날짜(12월 7일)의 허용 범위
     derived = {n for x, y in combinations(ok.amounts, 2) for n in (x + y, abs(x - y))}
-    told = {n for s in re.split(r"(?<=[.?!])\s|\n", answer) if _DERIVED.search(s) for n in extract_facts(s, today, require_digit=True, normalize=False).amounts}
+    told = {n for s in re.split(r"(?<=[.?!])\s|\n", answer) if _DERIVED.search(s) for n in extract_facts(s, today, require_digit=True, normalize=False).amounts | won_amounts(s)}
     out = []
     for d in sorted(a.dates):                              # 연도까지 쓴 날짜는 같은 날짜여야 한다 (월 · 일만 같다고 통과시키지 않는다)
         if d not in ok.dates and d != today and not ((d.month, d.day) in ok.month_days and d.year in years):
@@ -117,8 +157,8 @@ def ungrounded_values(answer, allowed_texts, today: date | None = None) -> list[
     for md in sorted(a.month_days):
         if md not in ok_md:
             out.append(f"{md[0]}월 {md[1]}일")
-    for amount in sorted(a.amounts):
-        if amount >= MIN_AMOUNT and amount not in ok.amounts and not (amount in derived and amount in told):
+    for amount in sorted({n for n in a.amounts if n >= MIN_AMOUNT} | won_amounts(answer)):
+        if amount not in ok.amounts and not (amount in derived and amount in told):
             out.append(f"{amount:,}원")
     return out
 
