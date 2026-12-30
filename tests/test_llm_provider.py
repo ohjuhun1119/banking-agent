@@ -71,11 +71,14 @@ def test_api_mode_builds_a_deterministic_openai_model_with_the_default_or_chosen
 class StubChat:
     """ChatOpenAI 대신 들어갈 가짜: 받은 메시지를 기록하고, Claude · OpenAI가 줄 수 있는 블록 목록 형태로 답한다."""
     seen: list = []
+    specs: list = []
 
     def __init__(self, **kw):
         pass
 
     def bind_tools(self, specs):
+        StubChat.specs = specs
+
         def run(msgs):
             StubChat.seen = list(msgs)
             return AIMessage(content=[{"type": "text", "text": "확인했어요."}, {"type": "text", "text": " 감사합니다."}],
@@ -93,6 +96,17 @@ def test_in_api_mode_the_model_only_sees_masked_text_and_the_reply_is_plain_text
     assert "[전화번호]" in sent and "5678" not in sent and "1000만원" in sent and "2026-01-01" in sent
     assert original[1].content.startswith("제 번호는 010-1234-5678")                      # 호출한 쪽의 메시지는 그대로
     assert reply.content == "확인했어요. 감사합니다." and reply.tool_calls[0]["name"] == "search_terms"      # 블록 목록 → 문자열, 도구 호출은 유지
+
+
+def test_the_api_is_told_not_to_fill_values_it_does_not_know(monkeypatch):
+    """Responses API의 기본값(strict)은 말하지 않은 기본금리를 0으로 채우게 했다 (2026-12-30)."""
+    api_on(monkeypatch)
+    import langchain_openai
+    monkeypatch.setattr(langchain_openai, "ChatOpenAI", StubChat)
+    given = [tc.HANDOFF_SPEC]
+    tc.get_model(extra_tools=given)
+    assert len(StubChat.specs) == 3 and all(s["function"]["strict"] is False for s in StubChat.specs)
+    assert "strict" not in given[0]["function"]                                          # 로컬 모델이 함께 쓰는 정의는 그대로
 
 
 def test_the_failure_hint_names_the_provider_in_use(monkeypatch):

@@ -193,4 +193,13 @@ def fill_missing_from_text(args: dict | None, texts: list[str], today: date | No
         if cur is None or (isinstance(cur, str) and not cur.strip()):
             args[fld] = _json(value)
             filled[fld] = _json(value)
+    if not str(args.get("maturity_date") or "").strip() and "maturity_date" not in skip:      # 가입일은 모델이 읽었고 만기는 'N년 만기'로만 말했다
+        terms = next((set(f) for f in (extract_facts(x, today or date.today()).terms for x in reversed(texts) if isinstance(x, str)) if f), set())
+        try:
+            start = date.fromisoformat(str(args.get("start_date")))
+        except ValueError:
+            return args, filled
+        if len(terms) == 1:
+            n, unit = terms.pop()
+            args["maturity_date"] = filled["maturity_date"] = add_months(start, n * 12 if unit == "year" else n).isoformat()
     return args, filled
