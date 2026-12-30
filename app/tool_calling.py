@@ -210,8 +210,11 @@ def get_model(variant: str = DEFAULT_VARIANT, extra_tools=(), specs=None):
         from openai import BadRequestError
         from app.llm_metrics import TokenListener
         from app.redact import mask_messages
+        # LangChain이 gpt-6 계열을 Responses API로 보내는데, 그 기본값(strict)은 모르는 값까지 채우게 한다(말하지 않은 기본금리를 0으로). bind_tools(strict=False)는 전달되지 않아 정의에 적는다
+        loose = [{**s, "function": {**s["function"], "strict": False}} for s in specs]
+
         def client(**extra):
-            return ChatOpenAI(model=active_model_name(), temperature=_api_temperature(), max_tokens=NUM_PREDICT, timeout=REQUEST_TIMEOUT, max_retries=1, **extra).bind_tools(specs)
+            return ChatOpenAI(model=active_model_name(), temperature=_api_temperature(), max_tokens=NUM_PREDICT, timeout=REQUEST_TIMEOUT, max_retries=1, **extra).bind_tools(loose)
         chat = client()
         if os.environ.get("LLM_STREAMING") != "0":            # 기본은 켬. 스트리밍을 받지 않는 모델(400 오류)이면 기존 방식으로 다시 부른다
             # shortcut: 거부를 기억하지 않아 호출마다 한 번씩 거부당한다. 그런 모델을 쓰게 되면 LLM_STREAMING=0으로 끈다

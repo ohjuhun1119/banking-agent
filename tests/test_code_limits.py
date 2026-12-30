@@ -197,3 +197,12 @@ def test_the_product_overview_is_added_when_the_search_missed_it(monkeypatch, qu
     monkeypatch.setattr(search, "get_collection", lambda: type("C", (), {"get": lambda self, ids, include: {"ids": ids, "documents": ["개요"], "metadatas": [{"section": "상품 개요"}]}})())
     got = [r["chunk_id"] for r in search.with_overview(query)["results"]]
     assert got == (["a", search.OVERVIEW] if wanted else ["a"])
+
+
+# API가 모르는 값을 비우게 한 뒤: 가입일은 넣고 만기일을 비우는 일이 있다
+@pytest.mark.parametrize("texts, maturity", [
+    (["2026년 11월 1일에 1000만원 1년 만기로 넣었는데 오늘 해지하면 이자 얼마예요?"], "2027-11-01"), (["2026년 11월 1일에 1000만원 6개월짜리로 넣었어요", "오늘 해지하면요?"], "2027-05-01"),
+    (["2026년 11월 1일에 1000만원 넣었어요"], None), (["2026년 11월 1일에 1000만원, 1년 만기랑 2년 만기 중에 뭐가 나아요?"], None)])
+def test_an_empty_maturity_is_filled_from_the_term(texts, maturity):
+    got, filled = fill_missing_from_text({"start_date": "2026-11-01", "maturity_date": ""}, texts, date(2026, 12, 30))
+    assert (got["maturity_date"] or None) == maturity == filled.get("maturity_date")
