@@ -27,17 +27,17 @@ MAX_ROWS = 10
 HANA = "하나은행"
 # 이름: (질문과 API 회사 이름에서 찾는 말, 은행을 되물은 직후에만 알아듣는 짧은 말)
 BANKS = {name: (re.compile(full, re.I), re.compile(short, re.I) if short else None) for name, full, short in (
-    ("KB국민은행", r"국민은행|\bKB(?!\s?(?:국민\s?)?(?:카드|증권|손해|손보))", r"국민"), ("신한은행", r"신한(?!\s?(?:카드|투자|증권|라이프|저축))", None),
+    ("KB국민은행", r"국민은행|국민\s?(?=(?:정기\s?)?(?:예금|적금))|\bKB(?!\s?(?:국민\s?)?(?:카드|증권|손해|손보))", r"국민"), ("신한은행", r"신한(?!\s?(?:카드|투자|증권|라이프|저축))", None),
     ("우리은행", r"우리은행", r"우리(?!\s?(?:아이|애|집|가족|엄마|아빠|부모|회사))"), (HANA, r"하나은행|하나의\s?정기예금|하나\s(?:정기\s?)?예금", r"하나"), ("NH농협은행", r"(?:\bNH|농협)(?!\s?(?:농협\s?)?(?:카드|손해|생명|투자))", None),
     ("IBK기업은행", r"기업은행|\bIBK(?!\s?(?:기업\s?)?(?:카드|투자|증권|연금))", r"기업"), ("카카오뱅크", r"카카오\s?뱅크|카뱅", r"카카오"), ("케이뱅크", r"케이\s?뱅크|케뱅|K\s?뱅크", None),
-    ("토스뱅크", r"토스\s?뱅크", r"토스"), ("SC제일은행", r"제일은행|스탠다드\s?차타드|\bSC(?![A-Za-z])", r"제일"), ("Sh수협은행", r"수협", None),
+    ("토스뱅크", r"토스\s?뱅크|토뱅", r"토스"), ("SC제일은행", r"제일은행|스탠다드\s?차타드|\bSC(?![A-Za-z])", r"제일"), ("Sh수협은행", r"수협", None),
     ("KDB산업은행", r"산업은행|\bKDB", r"산업"), ("iM뱅크", r"아이엠\s?뱅크|iM\s?뱅크|대구은행", r"대구"), ("부산은행", r"부산은행", r"부산"),
     ("경남은행", r"경남은행", r"경남"), ("광주은행", r"광주은행", r"광주"), ("전북은행", r"전북은행", r"전북"), ("제주은행", r"제주은행", r"제주"))}
 _OTHER_FIRMS = re.compile(r"저축은행|신협|새마을\s?금고|우체국|상호금융")
 _RATE = re.compile(r"금리|이율|이자율|이자[^.?!]{0,6}(?:많이|높)|높은\s?이자|(?:예금|적금)[^.?!]{0,12}(?:추천|비교)")
 # 금리라는 말이 있어도 다른 질문인 것: 해지 · 만기 후 이율, 이미 가입한 금리, 다른 상품, 뜻과 이유
 _NOT_RATE = re.compile(r"해지|해약|깨[면서]|깰|중도|인출|만기[^.?!]{0,8}(?:지나|지난|이후|후|넘)|기본금리|약정|차등|기준금리|환율|대출|담보|전세|신용|카드|청약|연금|펀드|세금|소득세|세율|세후|과세|원천징수"
-                       r"|넣었(?!을\s?때)|넣어\s?[둔뒀]|가입했|가입한|뜻|왜|재예치|연장|바뀌|언제")
+                       r"|넣었(?!을\s?때)|넣어\s?[둔뒀]|가입했|가입한|뜻|왜|재예치|연장|바뀌|언제|휴일|주말|다음\s?날")
 _ASKS_MEANING = re.compile(r"무엇|뭐예요|뭔가요|적용")      # 은행도 상품 종류도 없으면 뜻이나 규칙을 묻는 질문이다
 _COMPARE = re.compile(r"비교|은행별|여러\s?은행|모든\s?은행|은행\s?(?:전체|전부|모두)|다른\s?은행|제일\s?(?=높|낮|많|좋|큰|이자)|가장|(?:높은|좋은|많이\s?주는)\s?(?:곳|은행|순|데)|어디|순위")
 _ANY_BANK = re.compile(r"아무|상관\s?없|전체|전부|모두|다\s?(?:보여|알려)|모르|몰라")
@@ -61,12 +61,12 @@ NOT_READY = ("{what} 아직 안내해 드릴 수 없어요. 지금은 은행별 
 ONE_BANK = "중도해지 이자는 한 번에 한 은행씩 계산해요. {banks} 중 한 곳을 넣어 다시 물어봐 주세요. 예: {first} 예금 중도해지하면 이자 얼마예요?"
 _TERMINATE = re.compile(r"해지|해약|깨[면서고]|깰|깨[도지]|중도")
 # 해지라는 말이 있어도 이자나 이율을 묻는 것이 아닌 질문
-_NOT_CALC = re.compile(r"일부|부분|분할|긴급|담보|대출|약관|세금|보호|재예치|수수료|외화|달러|청약|방법|어디서|서류|대리|적금|적립|취소|만기\s?(?:해지|이자)")
+_NOT_CALC = re.compile(r"일부|부분|분할|긴급|담보|대출|약관|세금|보호|재예치|수수료|외화|달러|청약|방법|어디서|서류|대리|적금|적립|취소|만기\s?(?:해지|이자)|(?:이미|그동안|먼저)[^.?!]{0,6}받")
 OTHER_FIRM = "저축은행 · 신협 · 새마을금고 같은 곳의 금리는 아직 안내해 드릴 수 없어요. 지금은 은행의 예금 · 적금 금리만 안내해요."
 
 
 def enabled() -> bool:
-    return bool(os.environ.get("FINLIFE_API_KEY"))
+    return bool((os.environ.get("FINLIFE_API_KEY") or "").strip())
 
 
 def find_banks(text: str, short: bool = False) -> list[str]:
@@ -151,25 +151,25 @@ def plan(text: str, last_reply: str, memory: dict | None, today: date | None = N
 
 
 def _not_ready(text: str, banks: list[str], memory: dict) -> dict | None:
-    """다른 은행이나 적금의 해지 이자 · 약관 질문에 하나은행 약관으로 답하지 않게 막는다."""
+    """다른 은행이나 적금의 해지 이자 · 약관 질문에 하나은행 약관으로 답하지 않게 막는다. "web": 웹 검색이 켜져 있으면 대신 찾아볼 은행 (app/web_answer.py)."""
     if HANA in banks or not _TERMS_TOPIC.search(text) or _TRANSFER.search(text) or (re.search(r"대출|카드|청약|펀드|보험(?!공사)", text) and not find_kinds(text)):
         return None
     ending = _TERMINATE.search(text) and not _NOT_CALC.search(text)
     if len(banks) == 1 and ending and (calc_intent(text) or re.search(r"계산", text)):
         return {"calc": banks[0], "fresh": True, "texts": [text]}
     if len(banks) == 1 and ending and re.search(r"이자|이율|금리|얼마|손해|어떻게", text):
-        return {"say": bank_calc.describe(banks[0]), "banks": banks, "start": bank_calc.start(banks[0])}
+        return {"say": bank_calc.describe(banks[0]), "banks": banks, "start": bank_calc.start(banks[0]), **({} if bank_calc.bi.table_for(banks[0], None) else {"web": banks})}
     if banks and ending and re.search(r"이자|이율|금리|얼마", text):
         return {"say": ONE_BANK.format(banks=" · ".join(banks), first=banks[0])}
     if banks:
-        return {"say": NOT_READY.format(what=" · ".join(banks) + "의 약관과 자세한 상품 조건은"), "banks": banks}
+        return {"say": NOT_READY.format(what=" · ".join(banks) + "의 약관과 자세한 상품 조건은"), "banks": banks, "web": banks}
     if "적금" in text and "예금" not in text:
-        return {"say": NOT_READY.format(what="적금의 중도해지 이자와 약관은")}
+        return {"say": NOT_READY.format(what="적금의 중도해지 이자와 약관은"), "web": []}
     known = memory.get("banks") or []
     if known and HANA not in known and calc_intent(text):
         if len(known) == 1 and not _NOT_CALC.search(text):
             return {"calc": known[0], "fresh": True, "texts": [text]}
-        return {"say": NOT_READY.format(what=" · ".join(known) + "의 약관과 자세한 상품 조건은") + " 하나은행 예금이면 '하나은행'을 넣어 다시 물어봐 주세요."}
+        return {"say": NOT_READY.format(what=" · ".join(known) + "의 약관과 자세한 상품 조건은") + " 하나은행 예금이면 '하나은행'을 넣어 다시 물어봐 주세요.", "web": known}
     if not known and calc_intent(text):
         return {"say": ASK_CALC, "pending": text}
     return None

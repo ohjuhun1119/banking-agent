@@ -109,7 +109,7 @@ LLM_ALLOW_EXTERNAL=1          # 두 번째 잠금: 이게 없으면 켜지지 �
 OPENAI_API_KEY=...
 LLM_MODEL=gpt-6-luna
 LLM_TEMPERATURE=omit          # 이 모델은 temperature를 받지 않는다
-LLM_DAILY_CALL_LIMIT=100      # 하루 모델 호출 상한 (질문 1개 = 약 2회). 넘으면 모델을 부르지 않는다
+LLM_DAILY_CALL_LIMIT=200      # 하루 모델 호출 상한 (질문 1개 = 약 2회). 넘으면 모델을 부르지 않는다
 CHAT_LOG_DB=/app/data/chat_log.sqlite3   # (선택) 운영자용 상담 기록. 개인정보를 가려 저장하고 30일 뒤 지운다. 비우면 저장하지 않는다
 docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 ```
@@ -125,6 +125,14 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 3. `신한은행 예금 금리 알려줘`라고 물어 금리와 출처가 나오는지 본다.
 - **끄기**: 값을 비우고 다시 올린다. 은행 되묻기도 함께 꺼지고 하나은행 『하나의 정기예금』만 안내한다.
 - 하루 10,000번까지 부를 수 있다. 12개월 동안 쓰지 않으면 키가 삭제된다.
+
+## 웹 검색 (선택)
+다른 은행의 약관 · 적금 해지, 대출 · 카드의 일반 조건을 은행 공식 사이트에서 찾아 출처와 함께 답한다. **은행별 금리 안내(위)가 켜져 있어야 한다.**
+1. [Tavily](https://tavily.com)에서 키를 만든다 (한 달 1,000번 무료).
+2. 서버 `~/banking-agent/.env`에 `TAVILY_API_KEY=<키>`를 넣고 컨테이너를 다시 올린다. 하루 검색 횟수는 `WEB_SEARCH_DAILY_LIMIT`(기본 25)과 `WEB_SEARCH_USER_LIMIT`(기본 10)로 바꾼다.
+3. 웹 검색 질문 하나는 모델을 2~4번 부른다. `LLM_DAILY_CALL_LIMIT`도 함께 정한다.
+- 검색어(질문에서 뽑은 낱말, 개인정보 모양은 가림)와 은행 이름이 Tavily로 나간다. 찾은 글은 서버 메모리에 24시간만 두고, 트레이스에는 검색어와 주소만 남긴다.
+- **끄기**: `TAVILY_API_KEY`를 비우고 다시 올린다.
 
 ## Mac 모델 연결 (선택)
 웹 서버는 그대로 두고 답변을 쓰는 모델만 집에 있는 Mac(Qwen4)이 맡는다. Mac이 꺼졌거나, 다른 질문을 처리 중이거나, 답하다가 끊기면 API 모델이 답한다. **API 모델 설정(위)이 먼저 되어 있어야 한다.**

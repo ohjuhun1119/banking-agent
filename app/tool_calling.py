@@ -191,10 +191,10 @@ def _api_temperature() -> float | None:
         raise ToolCallingError(f"LLM_TEMPERATURE는 숫자 또는 omit이어야 합니다: {raw!r}") from None
 
 
-def get_model(variant: str = DEFAULT_VARIANT, extra_tools=()):
+def get_model(variant: str = DEFAULT_VARIANT, extra_tools=(), specs=None):
     """도구가 연결된 모델. 기본은 로컬 ChatOllama(temperature 0으로 같은 질문에 같은 결과가 나오게 한다. 흔들림은 --repeat로 확인).
-    LLM_PROVIDER=openai이면 ChatOpenAI: 보내기 전에 개인정보 모양을 가리고(app/redact.py) 답은 문자열로 바꾼다. extra_tools: 에이전트가 더 붙이는 도구 정의."""
-    specs = tool_specs(variant) + list(extra_tools)
+    LLM_PROVIDER=openai이면 ChatOpenAI: 보내기 전에 개인정보 모양을 가리고(app/redact.py) 답은 문자열로 바꾼다. extra_tools: 에이전트가 더 붙이는 도구 정의. specs: 주면 이 도구만 붙인다."""
+    specs = list(specs) if specs is not None else tool_specs(variant) + list(extra_tools)
     provider = llm_provider()
     if provider == "ollama":
         from langchain_ollama import ChatOllama

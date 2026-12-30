@@ -1,6 +1,6 @@
 """은행 · 질문 종류별 공식 페이지 주소. 웹 검색 도구가 검색하기 전에 먼저 읽는다 (답이 있는 페이지를 검색이 놓치는 일이 많다).
 
-주소만 적고 내용은 저장하지 않는다. 2026-12-29에 하나씩 열어 답이 글에 있는지 확인했다. robots.txt가 막거나(KB국민은행 · IBK기업은행 문서 파일) robots.txt 읽기를
+주소만 적는다. 읽은 글은 서버 메모리에 24시간만 두고, 유효기간은 쓸 때마다 다시 본다. 2026-12-29에 하나씩 열어 답이 글에 있는지 확인했다. robots.txt가 막거나(KB국민은행 · IBK기업은행 문서 파일) robots.txt 읽기를
 거부한(SC제일은행 · 광주은행) 곳, 글에 이율이 없는(KDB산업은행 · 부산은행 · 전북은행, IBK기업은행 담보대출) 곳은 넣지 않았다. 그런 곳은 검색으로 찾는다.
 """
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import html
 import io
 import re
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -102,9 +103,23 @@ def read(url: str) -> dict | None:
     return {"title": title, "url": url, "raw_content": text, "content": ""} if text else None
 
 
+CACHE_SECONDS = 24 * 3600
+_cache: dict = {}                                      # 주소: (읽은 때, 글). 주소는 목록에 있는 것뿐이라 늘어나지 않는다
+
+
+def _read_cached(url: str) -> dict | None:
+    kept = _cache.get(url)
+    if kept and time.time() - kept[0] < CACHE_SECONDS:
+        return kept[1]
+    page = read(url)
+    if page:
+        _cache[url] = (time.time(), page)
+    return page
+
+
 def read_all(bank: str, query: str) -> list[dict]:
     urls = PAGES.get(bank, {}).get(kind_of(query), [])
     if not urls:
         return []
     with ThreadPoolExecutor(len(urls)) as pool:
-        return [page for page in pool.map(read, urls) if page]
+        return [page for page in pool.map(_read_cached, urls) if page]
