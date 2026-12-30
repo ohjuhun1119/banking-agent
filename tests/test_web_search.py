@@ -37,7 +37,7 @@ def test_every_bank_we_know_has_an_official_site():
 def test_only_official_and_unexpired_documents_reach_the_model(monkeypatch):
     sent = []
     monkeypatch.setattr(w, "fetch", lambda bank, query: sent.append(query) or [
-        page("https://spot.wooribank.com/a", "중도해지이율 0.1%"), page("https://wooribank.com.evil.kr/b", "가짜"), page("https://evilwooribank.com/c", "가짜"),
+        page("https://spot.wooribank.com/a", "중도해지이율 1개월 미만 0.1% 3개월 미만 0.3%"), page("https://wooribank.com.evil.kr/b", "가짜"), page("https://evilwooribank.com/c", "가짜"),
         page("https://wooribank.com/d.pdf", "유효기간: 2021.03.23~2023.02.01 옛 이율")])
     out = w.web_search("우리은행", "중도해지이율 010-1234-5678", DAY)
     assert [r["url"] for r in out["results"]] == ["https://spot.wooribank.com/a"] and "1개" in out["note"]
@@ -228,3 +228,30 @@ def test_an_unchecked_answer_is_not_kept_when_luna_is_down(monkeypatch):
             raise ConnectionError
     got, seen = flow_result(monkeypatch, Fake("연 9%"), Down(), Down())
     assert got["by"] == "none" and seen[-1][0] == "replace" and "연 9%" not in got["said"] and "https://" in got["said"]
+
+
+OLD_DOC = ("https://wooribank.com/d.pdf", "가나 정기예금 (유효기간: 2024.01.01~2025.12.31) 중도해지이율 1개월 미만 0.1% 3개월 미만 0.3%")
+NEW_DOC = ("https://wooribank.com/n.pdf", "다라 정기예금 (유효기간: 2026.01.01~2027.12.31) 중도해지이율 1개월 미만 0.2% 3개월 미만 0.4%")
+
+
+def test_an_expired_document_is_used_only_when_nothing_current_answers(monkeypatch):
+    docs = [page(*OLD_DOC)]
+    monkeypatch.setattr(w, "fetch", lambda bank, query: docs)
+    monkeypatch.setattr(w, "_cache", {})
+    out = w.web_search("우리은행", "정기예금 중도해지이율", DAY)
+    assert out["results"][0]["ended"] == "2025-12-31" and "끝난 설명서" in out["results"][0]["주의"]
+    assert "2025년 12월 31일에 끝났어요" in w.ended_line(out["results"]) and w.ended_line([{"title": "", "url": "", "text": ""}]) == ""
+    assert w.web_search("우리은행", "정기예금 중도해지이율", DAY, joining=True)["results"] == []             # 새로 가입하려는 사람에게는 주지 않는다
+    docs = [page(*OLD_DOC), page(*NEW_DOC)]
+    w._cache.clear()
+    first = w.web_search("우리은행", "정기예금 중도해지이율", DAY)
+    assert [r["url"] for r in first["results"]] == [NEW_DOC[0]]
+    again = w.web_search("우리은행", "정기예금 중도해지이율", DAY, given=first["results"])["results"]      # 유효한 자료에 답이 없어 다시 찾을 때
+    assert OLD_DOC[0] in [r["url"] for r in again]
+    joined = w.web_search("우리은행", "정기예금 중도해지이율", DAY, joined=date(2025, 3, 2))["results"]
+    assert joined[0]["url"] == OLD_DOC[0]                                                                 # 가입한 날에 쓰던 설명서를 먼저
+
+
+def test_how_many_times_it_renews_is_taken_from_a_long_page():
+    page = "정기예금 자동 가입 안내 연 3.61% 연 3.5% 12개월 6개월 " * 40 + "재예치 기본금리 3.1% 만기 후 1개월 50% 6개월 30% " + "재예치 만기 시 해지방법을 자동 재예치로 신청한 경우 2회 재예치됩니다. " + "특이사항 안내 " * 200
+    assert "2회 재예치" in w.passage([page], "정기예금 자동연장 최대 연장 횟수 약관")

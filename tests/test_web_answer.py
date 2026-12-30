@@ -175,11 +175,11 @@ def test_a_listed_page_is_read_once_a_day(monkeypatch):
     seen = []
     monkeypatch.setattr(bank_pages, "read", lambda url: seen.append(url) or {"title": "", "url": url, "raw_content": "글", "content": ""})
     for _ in range(2):
-        assert bank_pages.read_all("우리은행", "정기예금 중도해지 이율")
+        assert bank_pages.read_all(bank_pages.urls_for("우리은행", "정기예금 중도해지 이율"))
     assert len(seen) == len(set(seen))
     monkeypatch.setattr(bank_pages, "_cache", {})
     monkeypatch.setattr(bank_pages, "read", lambda url: None)
-    assert bank_pages.read_all("우리은행", "정기예금 중도해지 이율") == [] and bank_pages._cache == {}      # 실패는 기억하지 않는다
+    assert bank_pages.read_all(bank_pages.urls_for("우리은행", "정기예금 중도해지 이율")) == [] and bank_pages._cache == {}      # 실패는 기억하지 않는다
 
 
 def test_failures(chat, monkeypatch):
@@ -354,6 +354,39 @@ def test_a_listed_page_does_not_block_the_next_search(chat, monkeypatch):
     assert len(chat.calls) == 1 and res["trace"][0]["args"]["urls"] == [page["url"]] and page["url"] not in res["trace"][1]["args"]["urls"]
 
 
+@pytest.mark.parametrize("bank, query, name", [
+    ("케이뱅크", "적금 주말에도 해지되나요", "이용시간안내"), ("신한은행", "쏠편한 정기예금 일부해지", "쏠편한 정기예금"), ("KDB산업은행", "정기예금 중도해지 이율", "KDB 정기예금"),
+    ("우리은행", "삼성월렛머니 우리적금 중도해지", "삼성월렛머니 우리 적금"), ("Sh수협은행", "정기예금 만기 지나서 1년 이율", "만기후 금리 변경 안내")])
+def test_the_page_that_fits_the_question_is_picked(bank, query, name):
+    names = {u: n for _, _, n, u in bank_pages.CATALOG}
+    assert names[bank_pages.urls_for(bank, query)[0]] == name
+
+
+def test_the_list_holds_only_official_https_addresses():
+    assert all(w.official(u, b) and u.startswith("https://") for b, _, _, u in bank_pages.CATALOG)
+    assert len({u for *_, u in bank_pages.CATALOG}) == len(bank_pages.CATALOG)
+    assert bank_pages.urls_for("카카오뱅크", "카카오뱅크 체크카드 재발급 수수료") == [] == bank_pages.urls_for("토스뱅크", "토스뱅크 체크카드 해외 결제 수수료")      # 은행 이름만으로 상품을 고르지 않는다
+    assert bank_pages.urls_for("신한은행", "외화예금 중도해지 이율") == [] and bank_pages.urls_for("KB국민은행", "주말에도 해지돼요") == []
+
+
+def test_the_terms_come_with_the_second_search(chat, monkeypatch):
+    terms = bank_pages.more_for("iM뱅크", "정기예금 중도해지")[0]
+    monkeypatch.setattr(bank_pages, "_read_cached", lambda url: {"title": "", "url": url, "raw_content": "거치식예금약관 이미 지급한 이자는 정산하여 지급한다", "content": "", "sure": True} if url == terms else None)
+    chat.web.replies = [search_call("정기예금 중도해지"), "확인되지 않습니다.", "정산해요 [자료 2]."]
+    res = chat("iM뱅크 정기예금 일부해지하면 받은 이자는요?")
+    assert terms not in res["trace"][0]["args"]["urls"] and terms in res["trace"][1]["args"]["urls"]
+
+
 def test_the_hours_are_taken_from_the_table_not_from_the_menu():
     text = "예금 적금 해지 주말 이용시간 메뉴 " * 60 + "펀드 09:00 ~ 17:00 " * 30 + "예금/적금 해지 평일 24시간 토요일 24시간 23:50 ~ 00:10 점검 " + "회사 소개 " * 200
     assert "23:50" in w.passage([text], "적금 주말 해지 이용시간", 300)
+
+
+def test_the_code_tells_that_the_document_has_ended(chat, monkeypatch):
+    doc = {"title": "", "url": "https://img.shinhan.com/a.pdf", "raw_content": "가나 적금 유효기간: 2024.01.01~2025.12.31 중도해지이율 1개월 미만 0.1% 3개월 미만 0.3%", "content": ""}
+    monkeypatch.setattr(w, "fetch", lambda bank, query: [doc])
+    chat.web.replies = [search_call("적금 중도해지이율"), "0.1%예요 [자료 1]."]
+    assert "2025년 12월 31일에 끝났어요" in chat("신한은행 적금 중도해지하면 이율이 얼마예요?")["answer"]
+    chat.web.replies = [search_call("적금 중도해지이율")] * 3 + ["0.1%예요 [자료 1]."]
+    assert "0.1%" not in chat("신한은행 적금 새로 가입하면 중도해지 이율이 얼마예요?", "b")["answer"]
+    assert not wa._JOINING.search("지금 가입한 적금 해지하면 얼마예요?") and wa._JOINING.search("적금 들려고 하는데요")
