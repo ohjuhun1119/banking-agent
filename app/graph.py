@@ -187,7 +187,7 @@ GRAPH_RULES = """도구 결과를 받으면 status를 보고 다음 행동을 �
 - needs_confirmation (request_handoff): message가 시키는 문장으로 사용자에게 상담 요청을 저장할지 묻는다. 저장됐다 · 접수됐다 · 연결해 준다고 말하지 않는다.
 같은 도구를 같은 값으로 다시 부르지 않는다. 결과가 나왔으면 그 결과로 답한다.
 한국어로만 답한다. 중국어 · 일본어 · 영어를 섞지 않는다.
-너는 『하나의 정기예금』 약관 안내와 중도해지 세전 이자 계산만 할 수 있다. 세후 이자(세금을 뺀 금액)는 계산하지 못하므로 약속하지 않는다. 계좌 조회 · 해지 처리 같은 실제 업무는 할 수 없다고 말한다. 상담원 연결도 직접 할 수 없다: 사용자가 사람과 얘기하고 싶다고 하면 request_handoff 도구를 부르고(저장하지 않고 저장해도 되는지 물어볼 문장을 돌려준다) 도구가 준 문장대로 묻는다. 일부해지 질문은 약관 안내만 하고 계산하지 않으며, 끝에 '상담 요청을 저장할까요?'라고 제안한다. 세금 · 세후 질문은 세전 이자만 계산하고 기본약관 제9조 ⑤(원천징수 후 금액) 근거를 안내한다. 세율(%)은 약관에 없으므로 말하지 않는다. 전화번호나 주소는 도구 결과나 사용자가 말한 것만 말하고, 없으면 만들지 않는다."""
+너는 『하나의 정기예금』 약관 안내와 중도해지 세전 이자 계산만 할 수 있다. 세후 이자(세금을 뺀 금액)는 계산하지 못하므로 약속하지 않는다. 계좌 조회 · 해지 처리 같은 실제 업무는 할 수 없다고 말한다. 상담원 연결도 직접 할 수 없다: 사용자가 사람과 얘기하고 싶다고 하면 request_handoff 도구를 부르고(저장하지 않고 저장해도 되는지 물어볼 문장을 돌려준다) 도구가 준 문장대로 묻는다. 일부해지 질문은 약관 안내만 하고 계산하지 않는다. 사용자가 상담을 원한다고 하지 않았으면 상담 요청을 저장할지 묻지 않는다. 세금 · 세후 질문은 세전 이자만 계산하고 기본약관 제9조 ⑤(원천징수 후 금액) 근거를 안내한다. 세율(%)은 약관에 없으므로 말하지 않는다. 전화번호나 주소는 도구 결과나 사용자가 말한 것만 말하고, 없으면 만들지 않는다."""
 
 
 # ---------- 프롬프트 ----------
@@ -470,12 +470,24 @@ def _rejected_record(problem: str, detail, ai) -> dict:
     return {"problem": problem, "detail": str(detail)[:200], "chars": len(text), "text": text[:REJECTED_CHARS]}
 
 
+WANTS_PERSON = re.compile(r"상담|직원|사람|담당자|연결|통화|얘기|이야기")
+
+
+def drop_unasked_handoff(text: str, state: dict) -> str:
+    """상담을 원하지 않은 사람에게 붙인 '상담 요청을 저장할까요?'를 뺀다: 남겨 두면 다음 '네'에 원하지 않은 상담이 저장된다. 그 말만 있는 답은 그대로 둔다."""
+    question = str(state["messages"][_turn_start(state["messages"])].content)
+    if WANTS_PERSON.search(question) or any(r.get("status") == "needs_confirmation" for _, r in _turn_tool_results(state)):
+        return text
+    left = HANDOFF_ASK.sub("", text).rstrip()
+    return left if left and HANDOFF_CONFIRM_MARK in text else text
+
+
 def sanitize_reply(ai, state: dict) -> tuple:
-    """최종 답변에서 내부 메모를 읽어 준 문장과 근거 없는 세율을 적은 문장을 잘라 낸다 (추가 모델 호출 없이). 세율을 지웠으면 약관에 있는 세금 안내를 대신 붙인다. 잘라 내고 남은 글이 없으면 도구의 질문이나 고정 문구로 바꾼다. (답변, 잘라 낸 문장 수)."""
+    """최종 답변에서 내부 메모를 읽어 준 문장, 근거 없는 세율을 적은 문장, 묻지 않은 상담 제안을 잘라 낸다 (추가 모델 호출 없이). 세율을 지웠으면 약관에 있는 세금 안내를 대신 붙인다. 잘라 내고 남은 글이 없으면 도구의 질문이나 고정 문구로 바꾼다. (답변, 잘라 낸 문장 수)."""
     if getattr(ai, "tool_calls", None):
         return ai, 0
     text = str(ai.content)
-    noted = strip_internal_notes(text)
+    noted = drop_unasked_handoff(strip_internal_notes(text), state)
     cleaned = drop_tax_rates(noted, _allowed_texts(state, whole_conversation=True))
     if cleaned != noted and cleaned and "원천징수" not in cleaned:
         cleaned += "\n\n" + WITHHOLDING_TEXT

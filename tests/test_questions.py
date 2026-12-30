@@ -114,7 +114,7 @@ def test_a_saved_handoff_is_not_offered_again():
 
 def test_yes_to_the_handoff_offer_is_saved_even_with_another_question():
     a, _ = agent(reply=lambda q: "예금 안내예요. " + g.HANDOFF_CONFIRM_TEXT)
-    a.ask("일부해지 되나요?", "s")
+    a.ask("상담원 연결 비용이 있나요?", "s")
     res = a.ask(f"네. {TAX}", "s")
     assert hf.count_requests() == 1 and res["answer"].index("**1. 세금**") < res["answer"].index("**2. 상담 요청**")
 
