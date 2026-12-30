@@ -25,6 +25,10 @@ _NOT_ASK = re.compile(r"(?:질문|문의|여쭤|물어)[^?]{0,15}(?:될까요|�
 _LEAD = re.compile(r"^(?:하나의|정기예금|예금|약관|중도\s?해지|이자|계산|에\s?대해서?|관련(?:해서)?|이|가|을|를|좀|\s)*(?:알려|궁금|설명|해\s?[주줘])[가-힣\s]*[.!]*$")
 # 앞 질문을 받아 묻는 말: '그럼 언제까지 찾아야 돼요?'는 앞 질문 없이는 뜻을 알 수 없어 떼어 내지 않는다
 _REFERS = re.compile(r"^(?:그리고\s+)?(?:그럼|그러면|그거|그건|그게|그때|이거|이건|왜)")
+# '그다음에 뭐 더 해야 해요?' · '어디서 조회하고 찾을 수 있어요?': 무엇에 대한 말인지 스스로 말하지 않는 질문. 다른 낱말('맛집')이 하나라도 있으면 떼어 내 따로 본다
+_CONTINUES = re.compile(r"^(?:그리고\s+)?(?:그\s?(?:다음|뒤|후|이후)(?:에는|에|엔)?|이후에는?|어디(?:서|에서|에|로)?|언제(?:까지|부터)?|어떻게)"
+                        r"(?:\s+(?:뭐|뭘|무엇을?|어디(?:서|에서|에|로)?|언제(?:까지|부터)?|어떻게|더|또|추가로|제가|저는|직접|바로|수|(?:조회|확인|신청|신고|문의|접수|제출|처리)(?:하|해|할|를|을|되|돼|될)?[가-힣]{0,4}"
+                        r"|(?:찾|받)(?:을|아|고|나|으)[가-힣]{0,3}|(?:해야|하면|하나|하는|해요|할까|하죠|되나|되는|돼요|될까|되죠|가야|가면|가나|있나|있어|있을까|있는|있죠|알아봐야|알\s?수)[가-힣]{0,3}))+\s*[.!?？]*$")
 _BARE = re.compile(r"^(?:그리고|또한?|좀|빨리|자세히|자세하게|쉽게|꼭|정확히|정확하게|다시|한\s?번|그것도|이것도|그거|이거|답변?을?|모두|모든|다|전부|같이|함께|둘|셋|질문에|[\s,])*"
                    r"(?:알려|말해|말씀해|설명해|답변?해|가르쳐|부탁|궁금)[가-힣\s]*[.!?？]*$")
 # 한 문장에 묶인 질문과 상담 요청: '수수료가 궁금한데 상담원 연결해 주세요' · '상담원 연결해 주세요 수수료도 궁금해요'
@@ -51,7 +55,9 @@ def _joins_previous(prev: str, unit: str) -> bool:
     if handoff_request(unit):
         return handoff_request(prev)
     known = FINANCE.search(unit) or VALUE.search(unit) or OFF_TOPIC_THINGS.search(unit)
-    if _BARE.search(unit) or (not known and (len(unit) <= 12 or _REFERS.search(unit))):
+    if re.search(r"위법", prev) and re.search(r"수수료|위약금|비용", unit) and not calc_intent(unit):      # 위법계약해지의 비용은 일반 중도해지 수수료 안내와 답이 다르다
+        return True
+    if _BARE.search(unit) or _CONTINUES.search(unit) or (not known and (len(unit) <= 12 or _REFERS.search(unit))):
         return True
     calc = calc_intent(unit) or re.search(r"계산해", unit)
     return bool(calc and calc_intent(prev) and not VALUE.search(unit))

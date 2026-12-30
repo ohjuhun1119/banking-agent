@@ -47,7 +47,7 @@ from app.answer_check import (asks_how_to_handoff, claims_handoff_done, claims_t
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
 from app.elapsed_period import lookup_args  # noqa: E402
-from app.grounding import FIELD_LABELS, describe_dropped, ground_calc_args  # noqa: E402
+from app.grounding import FIELD_LABELS, describe_dropped, extract_facts, ground_calc_args  # noqa: E402
 from app.llm_metrics import measured_invoke  # noqa: E402
 from app.slots import fill_missing_from_text  # noqa: E402
 from app.scope import VALUE, awaiting_reply, in_conversation, off_topic, reply_off_topic  # noqa: E402
@@ -187,7 +187,7 @@ GRAPH_RULES = """도구 결과를 받으면 status를 보고 다음 행동을 �
 - needs_confirmation (request_handoff): message가 시키는 문장으로 사용자에게 상담 요청을 저장할지 묻는다. 저장됐다 · 접수됐다 · 연결해 준다고 말하지 않는다.
 같은 도구를 같은 값으로 다시 부르지 않는다. 결과가 나왔으면 그 결과로 답한다.
 한국어로만 답한다. 중국어 · 일본어 · 영어를 섞지 않는다.
-너는 『하나의 정기예금』 약관 안내와 중도해지 세전 이자 계산만 할 수 있다. 세후 이자(세금을 뺀 금액)는 계산하지 못하므로 약속하지 않는다. 계좌 조회 · 해지 처리 같은 실제 업무는 할 수 없다고 말한다. 상담원 연결도 직접 할 수 없다: 사용자가 사람과 얘기하고 싶다고 하면 request_handoff 도구를 부르고(저장하지 않고 저장해도 되는지 물어볼 문장을 돌려준다) 도구가 준 문장대로 묻는다. 일부해지 질문은 약관 안내만 하고 계산하지 않는다. 사용자가 상담을 원한다고 하지 않았으면 상담 요청을 저장할지 묻지 않는다. 세금 · 세후 질문은 세전 이자만 계산하고 기본약관 제9조 ⑤(원천징수 후 금액) 근거를 안내한다. 세율(%)은 약관에 없으므로 말하지 않는다. 전화번호나 주소는 도구 결과나 사용자가 말한 것만 말하고, 없으면 만들지 않는다."""
+너는 『하나의 정기예금』 약관 안내와 중도해지 세전 이자 계산만 할 수 있다. 세후 이자(세금을 뺀 금액)는 계산하지 못하므로 약속하지 않는다. 계좌 조회 · 해지 처리 같은 실제 업무는 할 수 없다고 말한다. 상담원 연결도 직접 할 수 없다: 사용자가 사람과 얘기하고 싶다고 하면 request_handoff 도구를 부르고(저장하지 않고 저장해도 되는지 물어볼 문장을 돌려준다) 도구가 준 문장대로 묻는다. 일부해지의 횟수 · 조건을 물으면 약관만 안내한다. 일부해지하는 금액의 이자를 물으면 그 금액을 principal에 넣어 calc_interest를 부르고, 전액 해지와 일부해지의 이자를 함께 물으면 금액별로 따로 부른다. 사용자가 상담을 원한다고 하지 않았으면 상담 요청을 저장할지 묻지 않는다. 세금 · 세후 질문은 세전 이자만 계산하고 기본약관 제9조 ⑤(원천징수 후 금액) 근거를 안내한다. 세율(%)은 약관에 없으므로 말하지 않는다. 전화번호나 주소는 도구 결과나 사용자가 말한 것만 말하고, 없으면 만들지 않는다."""
 
 
 # ---------- 프롬프트 ----------
@@ -359,7 +359,8 @@ def check_reply(ai, state: dict) -> tuple[str | None, str]:
     results = _turn_tool_results(state)
     if not_found_claim(without_fee_sentences(text) if asks_termination_fee(state) else text) and any(n == "search_terms" for n, _ in results) and not any(r.get("status") == "not_found" for n, r in results):
         return "not_found", ""
-    if not forced_tool(ai, state) and claims_termination_fee(text, asks_termination_fee(state)):      # 맨 뒤에 본다: 이 문제만 남은 답은 틀린 문장만 바꾸고 나머지를 살린다
+    illegal = "위법" in str(state["messages"][_turn_start(state["messages"])].content)      # 위법계약해지는 상품설명서에 추가 비용이 없다고 적혀 있다
+    if not illegal and not forced_tool(ai, state) and claims_termination_fee(text, asks_termination_fee(state)):      # 맨 뒤에 본다: 이 문제만 남은 답은 틀린 문장만 바꾸고 나머지를 살린다
         return "fee", ""
     return None, ""
 
@@ -674,6 +675,27 @@ def handoff_node(state: dict) -> dict:
     return {"messages": [AIMessage(content=text)], "stop_reason": stop, "trace": trace, "tool_calls": state.get("tool_calls", 0) + 1}
 
 
+PARTIAL = re.compile(r"일부\s?만?\s?(?:먼저\s?)?(?:해지|해약|인출|찾|빼|뺄)|원\s?만\s?(?:먼저\s?|오늘\s?|지금\s?)?(?:일부\s?)?(?:해지|해약|인출|찾|빼|뺄|깨)")
+MIN_LEFT = 1_000_000
+
+
+def note_partial(result: dict, principal, said: list, today: date) -> dict:
+    """일부해지하는 금액으로 계산했으면 무엇을 가정했는지, 남는 금액이 모자라면 일부해지를 할 수 없다는 것을 덧붙인다. 전액을 계산한 결과는 그대로 둔다."""
+    if not said or not PARTIAL.search(said[-1]):
+        return result
+    if any(e.get("code") == "below_min_principal" for e in result.get("errors") or []):      # 가입금액이 모자란다는 안내는 일부해지에 맞지 않는다
+        return {**result, "message": "일부해지하는 금액이 100만 원보다 적으면 여기서는 이자를 계산할 수 없습니다. 정확한 금액은 하나은행 고객센터나 영업점에 확인해 달라고 안내하세요."}
+    if result.get("status") != "ok":
+        return result
+    total = max((a for t in said for a in extract_facts(t, today).amounts), default=0)
+    if principal == total and len(extract_facts(said[-1], today).amounts) > 1:
+        return result
+    notes = ["일부해지하는 금액을 원금으로 보고 계산했습니다. 일부해지는 만기 전 2회까지 할 수 있고 100만 원 이상을 남겨야 합니다"]
+    if principal < total < principal + MIN_LEFT:
+        notes.append("이 금액을 빼면 100만 원이 남지 않아 일부해지를 할 수 없습니다. 이 사실을 먼저 알린다")
+    return {**result, "partial": True, "assumptions": notes + list(result.get("assumptions") or [])}
+
+
 def _today(state: dict) -> date:
     return date.fromisoformat(state["today"]) if state.get("today") else date.today()
 
@@ -720,7 +742,8 @@ def make_tools_node(search_fn, timeout):
                 if notes:
                     result = {**result, "note": " ".join(notes)}
                 if name == "calc_interest":
-                    confirmed.update(accepted_values(run_args))
+                    result = note_partial(result, run_args.get("principal"), said, _today(state))
+                    confirmed.update({k: v for k, v in accepted_values(run_args).items() if not (result.get("partial") and k == "principal")})      # 일부 금액을 예금 전체의 원금으로 기억하지 않는다
             seen.add(key)
             count += 1
             trace.append({"name": name, "args": args, "status": result.get("status"), "ms": int((time.perf_counter() - t0) * 1000),
