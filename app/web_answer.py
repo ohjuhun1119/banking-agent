@@ -21,6 +21,7 @@ from app.evidence import calc_intent
 from app.llm_metrics import measured_invoke
 from app.redact import mask
 from app.scope import FINANCE, FOLLOW_UP, FOLLOW_UP_MAX, OFF_TOPIC_REQUEST, OFF_TOPIC_THINGS, STRONG_OVERRIDE
+from app.slots import message_slots
 from app.tools import bank_pages, web_search as w
 
 _AGAIN = "again"                                       # 코드가 시킨 검색의 번호
@@ -55,7 +56,7 @@ _PERSONAL = re.compile(r"(?<![가-힣])(?:제|내|나|저)(?:가|는|도|의)?\s
 _LINK = re.compile(r"\[([^\]]*)\]\([^)\s]*[./][^)]*\)|\(?(?:https?://|www\.)[^\s)<>]+\)?|\(?(?<![\w@.-])(?:[a-z0-9-]+\.)+(?:com|net|org|kr|io|me|ly|gl|info|app|shop|site|xyz|example)\b(?:/[^\s)<>]*)?\)?", re.I)
 _CARD_FIRM = re.compile(r"(?:신한|국민|우리|하나|삼성|현대|롯데|비씨|BC)카드", re.I)      # 은행과 다른 회사라 은행 사이트에 없다
 _NOT_PRODUCT = re.compile(r"채용|입사|취업|주가|(?:사람|직원|담당자)[^.?!]{0,6}(?:얘기|이야기|대화)")
-_AFTER_MATURITY = re.compile(r"만기\s?(?:일\s?)?(?:가\s|이\s)?(?:후|이후|경과|지나|지난|넘)")
+_JOINING = re.compile(r"(?:새로|지금|이제|오늘|신규로?)\s?(?:[가-힣]{1,8}\s){0,2}(?:가입(?!한|했|해\s?[둔놓])|들(?:면|려|까|고\s?싶))|가입\s?(?:하려|하고\s?싶|할\s?(?:수|때|건데|까)|가능|조건|대상|방법)|(?:들|만들)(?:려고|려면|고\s?싶)")      # 새로 가입하려는 질문
 _DEPOSIT_ONLY = re.compile(r"예금|적금|해지|해약")          # 대출을 보다가 이런 말이 나오면 새 질문이다
 
 
@@ -136,7 +137,7 @@ def plan(question: str, last_reply: str, memory: dict | None, wanted: dict | Non
 
 def _page_words(question: str) -> str:
     """답이 있을 만한 페이지의 이름. 첫 검색에 답이 없을 때 검색어에 붙인다 (2026-12-30: 못 찾은 답이 주로 이 세 곳에 있었다)."""
-    return "이용시간 안내" if bank_pages.about_hours(question) else "만기후 금리 변경 공지사항" if _AFTER_MATURITY.search(question) else "상품설명서"
+    return "이용시간 안내" if bank_pages.about_hours(question) else "만기후 금리 변경 공지사항" if bank_pages.after_maturity(question) else "상품설명서"
 
 
 def _clean(text: str, sources: list[dict]) -> str:
@@ -207,6 +208,7 @@ def answer(wanted: dict, model, today: date) -> dict:
         asked = f"앞 질문: {wanted['before'][0]}\n앞 답: {wanted['before'][1][:800]}\n\n{asked}"
     messages, sources, trace, llm, rejected = [SystemMessage(PROMPT.format(today=today, count=MAX_SEARCHES)), HumanMessage(asked)], [], [], [], []
     paid, no_more = 0, False
+    joined, joining = message_slots(question, today).get("start_date"), bool(_JOINING.search(question))
 
     def allow() -> bool:
         nonlocal paid, no_more
@@ -235,7 +237,7 @@ def answer(wanted: dict, model, today: date) -> dict:
         else:
             if (trace or bank_pages.about_hours(question)) and words not in query:
                 query = f"{query} {words}"
-            result = w.web_search(bank, query, today, allow, sources)      # 은행은 코드가 정한 곳만 본다
+            result = w.web_search(bank, query, today, allow, sources, joined, joining)      # 은행은 코드가 정한 곳만 본다
             trace.append({"name": w.NAME, "args": {"bank": bank, "query": mask(query)[:200], "urls": [x["url"] for x in result.get("results", [])]}, "status": result["status"],
                           "ms": int((time.perf_counter() - t0) * 1000), "retried": False, "duplicate": False, "dropped": {}, "filled": {}, "ignored": [], "forced": call_id == _AGAIN})
         messages.append(ToolMessage(json.dumps(_for_model(result, sources), ensure_ascii=False), tool_call_id=call_id, name=w.NAME))
@@ -274,4 +276,6 @@ def answer(wanted: dict, model, today: date) -> dict:
         rejected.append({"problem": problem, "chars": len(said), "text": "" if problem == "secret" else said[:500]})
         return done(BAD_REPLY + where(bank, question), _cards("", sources, bank))
     said = _clean(said, sources).strip()
-    return done(w.products_line(sources) + said + w.where_to_look(said, bank, question), _cards(said, sources, bank))
+    cards = _cards(said, sources, bank)
+    used = [s for s in sources if s["url"] in {c["url"] for c in cards}]
+    return done(w.products_line(sources) + said + w.ended_line(used) + w.where_to_look(said, bank, question), cards)

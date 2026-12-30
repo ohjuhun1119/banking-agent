@@ -44,7 +44,9 @@ _CLOCK = re.compile(r"\d{1,2}\s?:\s?\d{2}|24\s?시간")
 _DEPOSIT_CLOSE = re.compile(r"(?<!외화)(?:예금|적금|부금)(?:(?!펀드|보험|증권|대출|외화|카드|담보|신탁).){0,60}?해지(?!\s?\(외화)|해지\s?(?:예금|적금)")
 _LOAN = re.compile(r"(?:예금|적금|부금|수신)\s?담보\s?대출|담보\s?제공|대출\s?한도")
 _PARTIAL = re.compile(r"(?:일부|분할|부분)\s?(?:해지|인출|출금|지급)|긴급\s?출금|중도\s?인출")
-_TOPICS = (_LOAN, _PARTIAL, re.compile(r"중도\s?해지\s?(?:이율|이자율|금리|이자)?"), re.compile(r"만기\s?(?:일\s?)?(?:후|이후|경과)"))
+_RENEW = re.compile(r"재예치|자동\s?(?:재예치|연장)")      # 몇 번까지 되는지가 바로 옆에 적힌다
+_TIMES = re.compile(r"\d+\s?(?:회|번|차례)|횟수")
+_TOPICS = (_LOAN, _PARTIAL, re.compile(r"중도\s?해지\s?(?:이율|이자율|금리|이자)?"), re.compile(r"만기\s?(?:일\s?)?(?:후|이후|경과)"), _RENEW)
 _OTHERS = (("외화예금", r"외화|달러|엔화|유로", r"외화|예치\s?통화|\bUSD\b"),
            ("퇴직연금 · ISA용 예금", r"퇴직연금|ISA|IRP|디폴트", r"퇴직연금|디폴트옵션|연금사업자|신탁보수|\bIRP\b|ISA\s?계좌"),
            ("지역 농 · 축협 상품 (은행이 아님)", r"지역\s?농협|축협|조합|예탁금", r"예탁금|조합원"))
@@ -74,8 +76,9 @@ def judge_date(text: str, today: date) -> dict:
 
 def answers(part: str, topic: re.Pattern) -> int:
     """이 부분에 주제에 대한 숫자가 얼마나 있나. 이율표는 주제 낱말 뒤 전부, 한도나 횟수는 그 낱말 가까이만 본다 (메뉴에 이름만 있는 부분을 고르지 않게)."""
-    if topic in (_LOAN, _PARTIAL):
-        return max((len(_NUMBER.findall(part[m.start():m.end() + 150])) for m in topic.finditer(part)), default=0)
+    if topic in (_LOAN, _PARTIAL, _RENEW):
+        number = _TIMES if topic is _RENEW else _NUMBER
+        return max((len(number.findall(part[m.start():m.end() + 150])) for m in topic.finditer(part)), default=0)
     at = topic.search(part)                            # 표 제목만 걸리고 숫자는 잘리지 않게, 주제 낱말 뒤에 나오는 숫자를 센다
     return len(_NUMBER.findall(part[at.start():])) if at else 0
 
@@ -95,8 +98,9 @@ def passage(texts: list[str], query: str, width: int = WIDTH) -> str:
         return sum(w in part for w in words) * 3 + (answers(part, topic) if topic else len(_NUMBER.findall(part)))
     if not texts:
         return ""
-    if topic in (_LOAN, _PARTIAL):                     # 한도나 횟수가 바로 뒤에 나오는 자리를 가운데 둔다 (끝에서 잘리지 않게)
-        spots = [(len(_NUMBER.findall(t[m.start():m.end() + 150])), sum(w in t[max(0, m.start() - 200):m.end() + width - 200] for w in words), -m.start(), t) for t in texts for m in topic.finditer(t)]
+    if topic in (_LOAN, _PARTIAL, _RENEW):                     # 한도나 횟수가 바로 뒤에 나오는 자리를 가운데 둔다 (끝에서 잘리지 않게)
+        number = _TIMES if topic is _RENEW else _NUMBER      # 금리가 많은 자리가 아니라 횟수가 적힌 자리
+        spots = [(len(number.findall(t[m.start():m.end() + 150])), sum(w in t[max(0, m.start() - 200):m.end() + width - 200] for w in words), -m.start(), t) for t in texts for m in topic.finditer(t)]
         if spots:
             _, _, at, text = max(spots, key=lambda c: c[:3])
             start = max(0, -at - 200)
@@ -128,7 +132,7 @@ def is_old(when: dict, today: date) -> bool:
 
 
 def freshness(url: str, whole: str, part: str, today: date) -> dict:
-    """문서 파일은 유효기간이 지났으면 버린다. 웹 페이지에는 쿠폰 안내 같은 다른 글의 유효기간이 섞여 있어, 답에 쓸 부분에 적힌 것이 아니면 버리지 않고 모른다고 밝힌다."""
+    """문서 파일은 적힌 유효기간을 그대로 믿는다. 웹 페이지에는 쿠폰 안내 같은 다른 글의 유효기간이 섞여 있어, 답에 쓸 부분에 적힌 것이 아니면 모른다고 밝힌다."""
     when = judge_date(whole, today)
     if when["status"] == "expired" and not re.search(r"\.pdf|download", url, re.I) and judge_date(part, today)["status"] != "expired":
         return {"status": "unknown", "date": f"확인 못 함 (페이지 안에 지난 {when['date']} 문구가 있음)"}
@@ -172,53 +176,76 @@ def official(url: str, bank: str) -> bool:
     return parts.scheme in ("http", "https") and any(host == site or host.endswith("." + site) for site in SITES[bank])
 
 
-def web_search(bank: str, query: str, today: date | None = None, allow=lambda: True, given: list[dict] = ()) -> dict:
-    """모델에 줄 결과. 유효기간이 끝난 자료와 공식 사이트가 아닌 자료는 빼고, 몇 개를 뺐는지 알린다. allow: 돈이 드는 검색을 하기 직전에 부른다. False면 찾지 않는다.
-    given: 이 질문에 이미 준 자료. 목록의 페이지를 이미 줬으면 다시 주지 않고 웹에서 찾고, 같은 글은 새 자료 뒤에 둔다."""
+def web_search(bank: str, query: str, today: date | None = None, allow=lambda: True, given: list[dict] = (), joined: date | None = None, joining: bool = False) -> dict:
+    """모델에 줄 결과. 공식 사이트가 아닌 자료는 뺀다. allow: 돈이 드는 검색을 하기 직전에 부른다. False면 찾지 않는다.
+    given: 이 질문에 이미 준 자료. 목록의 페이지를 이미 줬으면 다시 주지 않고 웹에서 찾고, 같은 글은 새 자료 뒤에 둔다.
+    유효기간이 끝난 설명서는 전에 가입한 사람에게 맞을 수 있어, 유효한 자료에 답이 없을 때만 끝난 날을 밝히고 준다 (사용자 결정 2026-12-30).
+    joined: 가입한 날. 그날이 유효기간 안인 설명서를 먼저 준다. joining: 새로 가입하려는 질문. 끝난 설명서를 주지 않는다."""
     if bank not in SITES or not isinstance(query, str) or not query.strip():
         return {"status": "invalid_input", "message": f"bank는 다음 중 하나여야 한다: {', '.join(SITES)}. query에는 찾을 내용을 적는다."}
     today, seen = today or date.today(), {}
     # shortcut: 상품 이름을 말해도 목록의 대표 상품을 먼저 준다. 그 상품이 목록에 없어서 틀리는 일이 보이면 상품 이름으로 가른다
     known = {x["url"] for x in given}
-    _sort([p for p in bank_pages.read_all(bank, query) if p["url"] not in known], bank, query, today, seen, listed=True)
+    _sort(bank_pages.read_all([u for u in bank_pages.urls_for(bank, query) if u not in known]), bank, query, today, seen, listed=True)
     seen = {url: x for url, x in seen.items() if x["fits"]}
-    if seen:                                           # 확인해 둔 페이지에 답이 있으면 검색하지 않는다
-        return _result(bank, seen, set(), given)
+    if any(_current(x, joined) for x in seen.values()):                                           # 확인해 둔 페이지에 답이 있으면 검색하지 않는다
+        return _result(bank, seen, given, joined, joining)
     try:
         found = _find(bank, mask(query.strip())[:200], allow)
-    except NotAllowed:
-        return {"status": "limit", "message": "더 찾을 수 없다. 지금까지 찾은 자료로 답한다."}
     except Exception as e:                             # 끊김 · 한도 초과 · 잘못된 키: 자세한 내용은 답에 싣지 않는다
-        return {"status": "error", "message": "지금은 웹에서 찾을 수 없다. 은행 홈페이지나 고객센터에서 확인하도록 안내한다.", "reason": type(e).__name__ + (f" {e.code}" if hasattr(e, "code") else "")}
-    expired = _sort(found, bank, query, today, seen)   # 버린 자료의 주소 (두 번 찾아도 한 번만 센다)
-    if not any(x["fits"] for x in seen.values()):      # 질문한 상품의 자료가 없으면 검색어를 바꿔 한 번만 더 찾는다 (크레딧 1 더 씀)
+        kept = _result(bank, seen, given, joined, joining)
+        if kept["results"]:                            # 목록의 끝난 설명서라도 있으면 그것을 준다
+            return kept
+        if not isinstance(e, NotAllowed):
+            return {"status": "error", "message": "지금은 웹에서 찾을 수 없다. 은행 홈페이지나 고객센터에서 확인하도록 안내한다.", "reason": type(e).__name__ + (f" {e.code}" if hasattr(e, "code") else "")}
+        return {"status": "limit", "message": "더 찾을 수 없다. 지금까지 찾은 자료로 답한다."}
+    _sort(found, bank, query, today, seen)
+    if not any(x["fits"] and _current(x, joined) for x in seen.values()):      # 질문한 상품의 자료가 없으면 검색어를 바꿔 한 번만 더 찾는다 (크레딧 1 더 씀)
         try:
-            expired |= _sort(_find(bank, f"{'원화 ' if '예금' in query and '외화' not in query else ''}{mask(query.strip())[:180]} 상품설명서", allow), bank, query, today, seen)
+            _sort(_find(bank, f"{'원화 ' if '예금' in query and '외화' not in query else ''}{mask(query.strip())[:180]} 상품설명서", allow), bank, query, today, seen)
         except Exception:                              # 두 번째 검색이 안 되면 처음 찾은 것만 쓴다
             pass
-    return _result(bank, seen, expired, given)
+    out = _result(bank, seen, given, joined, joining)
+    if given:                                          # 처음 준 자료에 답이 없어 다시 찾는 중이면 예금 약관과 다른 상품의 페이지도 함께 준다
+        terms = {}
+        _sort(bank_pages.read_all([u for u in bank_pages.more_for(bank, query) if u not in known][:2]), bank, query, today, terms, listed=True)
+        extra = _result(bank, terms, given, joined, joining)
+        if extra["results"]:
+            out = {**out, "status": "ok", "results": [*out["results"], *extra["results"]]}
+    return out
 
 
-def _result(bank: str, seen: dict, expired: set, given: list[dict] = ()) -> dict:
+def _in_force(x: dict, day: date | None) -> bool:
+    return bool(day and x["period"] and x["period"][0] <= day <= x["period"][1])
+
+
+def _current(x: dict, joined: date | None) -> bool:
+    return not x["expired"] or _in_force(x, joined)
+
+
+def _result(bank: str, seen: dict, given: list[dict] = (), joined: date | None = None, joining: bool = False) -> dict:
+    enough = not given and any(x["fits"] and _current(x, joined) for x in seen.values())
+    kept = [x for x in seen.values() if _current(x, joined) or not (joining or enough)]
+    dropped = len(seen) - len(kept)
     shown = {(x["url"], x["text"]) for x in given}
-    ranked = sorted(seen.values(), key=lambda x: ((x["url"], x["text"]) in shown, not x["fits"], x["other"] is not None, x["old"]))
+    ranked = sorted(kept, key=lambda x: ((x["url"], x["text"]) in shown, not x["fits"], x["other"] is not None, not _in_force(x, joined), x["expired"], x["old"]))
     usable = [x for x in ranked if x["other"] is None]
     chosen = (usable or ranked)[:LIMIT]
     out = {"status": "ok" if chosen else "not_found", "bank": bank, "results": [
-        {"title": x["title"], "url": x["url"], "date": x["date"], "text": x["text"], **({"주의": f"질문한 상품이 아니다: {x['other']}"} if x["other"] else {"주의": "기준일이 오래됐다. 쓰면 언제 기준인지와 지금은 다를 수 있다는 것을 밝힌다."} if x["old"] else {})} for x in chosen]}
+        {"title": x["title"], "url": x["url"], "date": x["date"], "text": x["text"], **({"ended": x["period"][1].isoformat()} if x["expired"] else {}), **({"주의": f"질문한 상품이 아니다: {x['other']}"} if x["other"] else {"주의": f"유효기간이 {x['period'][1]}에 끝난 설명서다. 그 전에 가입한 사람의 조건으로만 말하고 지금 조건이라고 하지 않는다."} if x["expired"] else {"주의": "기준일이 오래됐다. 쓰면 언제 기준인지와 지금은 다를 수 있다는 것을 밝힌다."} if x["old"] else {})} for x in chosen]}
     notes = []
     if chosen and not usable:
         notes.append("질문한 상품의 자료는 찾지 못했다. 아래 숫자를 질문한 상품의 것처럼 말하지 않는다.")
-    if expired:
-        notes.append(f"유효기간이 끝난 자료 {len(expired)}개는 뺐다.")
+    if dropped:
+        notes.append(f"유효기간이 끝난 자료 {dropped}개는 뺐다.")
     if notes:
         out["note"] = " ".join(notes)
     return out
 
 
-def _sort(found: list[dict], bank: str, query: str, today: date, seen: dict, listed: bool = False) -> set:
-    """받은 자료를 고를 수 있게 정리해 seen에 더하고, 유효기간이 끝나 버린 주소를 돌려준다."""
-    expired, topic = set(), topic_of(query)
+def _sort(found: list[dict], bank: str, query: str, today: date, seen: dict, listed: bool = False) -> None:
+    """받은 자료를 고를 수 있게 정리해 seen에 더한다."""
+    topic = topic_of(query)
     for item in found:
         item = {**item, "title": item.get("title") or "", "url": item.get("url") or ""}       # 비어 있거나 빠진 값이 올 수 있다
         texts = [t for t in (item.get("raw_content"), item.get("content")) if t]
@@ -227,9 +254,7 @@ def _sort(found: list[dict], bank: str, query: str, today: date, seen: dict, lis
         current = [t.split("상품내용 변경에 관한 사항")[0] or t for t in texts]       # 하나은행: 뒤에 붙은 '변경 전 · 변경 후' 이력에서 옛 이율을 읽지 않게
         part = passage(current, query, LISTED_WIDTH if listed else WIDTH)
         when = freshness(item["url"], "\n".join(texts), part, today)
-        if when["status"] == "expired":
-            expired.add(item["url"])
-            continue
+        period = tuple(date.fromisoformat(d) for d in when["date"].removeprefix("유효기간 ").split("~")) if when["status"] in ("valid", "expired") else None
         whole = " ".join([item["title"], *texts])
         other = None if listed else other_product(item["title"], part, query)     # 목록의 페이지는 어떤 상품인지 이미 확인했다
         if not listed and other is None and "정기예금" in query and not re.search(r"적금|부금|대출", query) and "적금" in whole and not re.search(r"정기예금|거치식|예금상품|실세예금", whole):
@@ -237,9 +262,8 @@ def _sort(found: list[dict], bank: str, query: str, today: date, seen: dict, lis
         head = re.sub(r"\s+", " ", texts[0]).strip()[:HEAD]
         if part.startswith(head[:40]) or _MENU.search(head):
             head = ""                                  # 이미 들어 있거나 홈페이지 메뉴뿐이면 주지 않는다
-        fits = other is None and (not topic or answers(part, topic) >= (1 if topic in (_LOAN, _PARTIAL) else 2))
-        seen[item["url"]] = {"title": item["title"][:80], "url": item["url"], "date": when["date"] or "날짜가 적혀 있지 않음", "text": f"(글 첫머리: {head}) {part}" if head else part, "other": other, "old": is_old(when, today), "fits": fits}
-    return expired
+        fits = other is None and (item.get("sure") or not topic or answers(part, topic) >= (1 if topic in (_LOAN, _PARTIAL, _RENEW) else 2))
+        seen[item["url"]] = {"title": item["title"][:80], "url": item["url"], "date": when["date"] or "날짜가 적혀 있지 않음", "text": f"(글 첫머리: {head}) {part}" if head else part, "other": other, "old": is_old(when, today), "fits": fits, "expired": when["status"] == "expired", "period": period}
 
 
 _PRODUCT = re.compile(r"「([^」]{2,30})」|([가-힣A-Za-z0-9\-_]{2,}(?:예금|적금|부금)[ⅠⅡⅢⅣⅤ]?)(?![가-힣])")
@@ -256,6 +280,16 @@ def product_of(source: dict) -> str | None:
             if re.search(r"예금|적금|부금", name) and not _GENERIC.search(name):
                 return name
     return None
+
+
+def ended_line(sources: list[dict]) -> str:
+    """유효기간이 끝난 설명서를 쓴 답 뒤에 코드가 붙이는 말."""
+    lines = []
+    for s in sources:
+        if s.get("ended"):
+            day = date.fromisoformat(s["ended"])
+            lines.append(f"※ {product_of(s) or '찾은 상품'} 설명서의 유효기간은 {day.year}년 {day.month}월 {day.day}일에 끝났어요. 그 전에 가입하셨다면 이 조건이 맞을 수 있지만, 새로 가입하신다면 달라졌을 수 있어요. 은행에서 확인해 주세요.")
+    return "\n\n" + "\n".join(dict.fromkeys(lines)) if lines else ""
 
 
 def products_line(sources: list[dict]) -> str:
