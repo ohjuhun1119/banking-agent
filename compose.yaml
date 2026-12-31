@@ -26,9 +26,8 @@ x-app-env: &app-env
   WEB_SEARCH_USER_LIMIT: ${WEB_SEARCH_USER_LIMIT:-}     # 계정 모드의 사용자별 하루 검색 횟수. 비우면 10, 0이면 없음
   ANSWER_CACHE: ${ANSWER_CACHE:-1}               # 같은 뜻의 질문에 그날 만든 답을 다시 보여 준다 (서버 메모리). 0이면 끔
   SUGGEST_DAILY_LIMIT: ${SUGGEST_DAILY_LIMIT:-}         # 추천 질문을 AI로 만드는 하루 횟수. 비우면 100, 0이면 정해 둔 질문만
-  LOCAL_MODEL_URL: ${LOCAL_MODEL_URL:-}         # 내 컴퓨터(Mac)의 모델을 먼저 쓴다. 비우면 끔 (docs/DEPLOY.md 'Mac 모델 연결')
+  LOCAL_MODEL_URL: ${LOCAL_MODEL_URL:-}         # Modal의 Qwen4를 먼저 쓴다. 비우면 끔 (docs/DEPLOY.md 'Modal 모델 연결')
   LOCAL_MODEL_KEY: ${LOCAL_MODEL_KEY:-}
-  LOCAL_MODEL_PROXY: http://tailscale:1055
   LLM_DAILY_CALL_LIMIT: ${LLM_DAILY_CALL_LIMIT:-}   # API 모드의 하루 모델 호출 상한 (질문 1개 = 약 2회). 비우면 300, 0이면 상한 없음
   CHAT_LOG_DB: ${CHAT_LOG_DB:-}   # 운영자용 상담 기록 파일 (예: /app/data/chat_log.sqlite3). 비우면 아무것도 저장하지 않는다
   CHAT_LOG_DAYS: ${CHAT_LOG_DAYS:-}   # 기록 보관 일수, 비우면 30

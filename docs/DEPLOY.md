@@ -134,35 +134,28 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 - 검색어(질문에서 뽑은 낱말, 개인정보 모양은 가림)와 은행 이름이 Tavily로 나간다. 찾은 글은 서버 메모리에 24시간만 두고, 트레이스에는 검색어와 주소만 남긴다.
 - **끄기**: `TAVILY_API_KEY`를 비우고 다시 올린다.
 
-## Mac 모델 연결 (선택)
-웹 서버는 그대로 두고 답변을 쓰는 모델만 집에 있는 Mac(Qwen4)이 맡는다. Mac이 꺼졌거나, 다른 질문을 처리 중이거나, 답하다가 끊기면 API 모델이 답한다. **API 모델 설정(위)이 먼저 되어 있어야 한다.**
-서버와 Mac은 Tailscale 사설 연결로만 이어지고 인터넷에 여는 포트는 없다. 규칙은 `app/local_model.py`에 있다.
+## Modal 모델 연결 (선택)
+웹 서버는 그대로 두고, 질문이 하나인 답은 [Modal](https://modal.com)의 GPU에 띄운 Qwen4(vLLM)가 먼저 쓴다. 서버가 꺼졌거나, 다른 질문을 처리 중이거나, 답하다가 끊기면 API 모델이 답한다. **API 모델 설정(위)이 먼저 되어 있어야 한다.**
+규칙은 `app/local_model.py`, 서버 구성은 `scripts/modal_model/server.py`에 있다.
 
-1. **Mac의 모델 서버**: `bash scripts/mac_model/install.sh`. 접속 키를 `~/.config/banking-mac-model/key`에 만들고, 로그인할 때마다 자동으로 켜지게 등록한다. 끄기는 뒤에 `remove`를 붙인다.
-2. **Mac의 Tailscale**: 앱에서 로그인한 뒤 모델 포트만 사설 연결에 연다. 관리 화면(Machines)에서 이 Mac의 `Disable key expiry`를 켠다 (아니면 몇 달 뒤 끊긴다).
+1. **비용 한도**: Modal의 Usage & Billing에서 Workspace budget을 정한다. L40S는 CPU · 메모리를 더해 켜져 있는 시간당 약 $2.50이다(2026-12-31). 다 쓰면 Modal이 멈추고 API 모델만 답한다.
+2. **모델 서버**: 맥에서 로그인하고 올린다. 모델 파일(약 60GB)은 한 번만 받는다.
    ```bash
-   tailscale serve --bg --tcp 18081 tcp://127.0.0.1:18081
-   tailscale ip -4                 # 아래 <Mac 주소>
+   uvx modal setup
+   uvx modal run scripts/modal_model/server.py
+   uvx modal deploy scripts/modal_model/server.py      # 끝에 나오는 https://….modal.direct가 주소
    ```
-3. **접근 범위**: 관리 화면의 Access controls를 아래로 바꾼다. 서버는 Mac의 모델 포트 하나에만 갈 수 있다. 다른 기기끼리도 쓰고 있었다면 그 규칙은 따로 남긴다.
-   ```json
-   {
-     "tagOwners": {"tag:banking-server": ["autogroup:admin"]},
-     "grants": [{"src": ["tag:banking-server"], "dst": ["<Mac 주소>"], "ip": ["tcp:18081"]}]
-   }
-   ```
-4. **서버**: Settings → Keys에서 `tag:banking-server` 태그를 단 일회용 auth key를 만들어 서버 `.env`에 넣고 다시 올린다.
+3. **접속 키**: `uvx modal workspace proxy-tokens create --name banking-agent`로 만들고 `uvx modal workspace proxy-tokens allow <ID> main`으로 허용한다. 허용하지 않으면 401이 난다.
+4. **서버**: `.env`에 넣고 컨테이너를 다시 올린다.
    ```bash
-   COMPOSE_PROFILES=mac
-   LOCAL_MODEL_URL=http://<Mac 주소>:18081/v1
-   LOCAL_MODEL_KEY=<Mac의 ~/.config/banking-mac-model/key 내용>
-   TS_AUTHKEY=<auth key>           # 연결된 뒤에는 지워도 된다
+   LOCAL_MODEL_URL=https://<이름>.modal.direct/v1
+   LOCAL_MODEL_KEY=<ID>.<Secret>
    ```
-- **확인**: 질문을 한 뒤 `python -m app.traces stats`의 `답한 모델`에 `qwen4-35b-a3b`가 있으면 Mac이 답한 것이다. `/health`의 `local_model`은 설정했는지만 알려 준다.
-- **끄기**: `.env`의 `LOCAL_MODEL_URL`을 비우고 다시 올린다. 그러면 API 모델만 쓴다.
+- **켜고 꺼짐**: 첫 질문이 서버를 깨우고 그 질문은 API 모델이 답한다. 켜지는 데 95초쯤 걸리고(2번), 3분 동안 부르지 않으면 꺼진다. 시연할 때는 2분 전에 질문을 하나 해 둔다.
+- **확인**: `python -m app.traces stats`의 `답한 모델`에 `qwen4-35b-a3b`가 있으면 Qwen4가 답한 것이다. `/health`의 `local_model`은 설정했는지만 알려 준다.
+- **끄기**: `.env`의 `LOCAL_MODEL_URL`을 비우고 다시 올린다. Modal에서도 내리려면 `uvx modal app stop banking-qwen4`.
 - **한도**: `LLM_DAILY_CALL_LIMIT`는 실제 API 호출만 세고, 사용자별 한도는 어느 모델이 답하든 센다.
-- **Mac 상태**: 전원을 연결하고 잠들지 않아야 한다. 덮개를 닫으려면 외부 모니터 · 키보드 · 마우스도 연결한다. 재부팅하면 로그인해야 모델이 켜진다.
-- 서버의 Tailscale 컨테이너를 거친 연결은 아직 확인하지 못했다.
+- 질문과 대화는 개인정보 모양을 가린 뒤 Modal(미국)로 나간다.
 
 ## 아직 못 본 것
 - 4 OCPU/24GB보다 큰 서버(예: 8코어)에서의 `/chat` 응답 시간

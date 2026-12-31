@@ -2,7 +2,8 @@
   .venv/bin/python eval/compound/routing.py <문항 파일> <결과 폴더> <반복 수> [문항 번호 …]
   .venv/bin/python eval/compound/routing.py core <결과 이름>      46문항과 인젝션
   .venv/bin/python eval/compound/routing.py web <번호,번호>        questions_jan40.json의 다른 은행 질문. 공식 주소 목록만 읽고 Tavily는 부르지 않는다(크레딧 0)
-서버는 이 스크립트가 켜고 끈다. 답변 원문이 든 결과는 올리지 않는다."""
+QWEN4_MODAL=<https://….modal.direct>를 앞에 붙이면 맥 대신 Modal의 Qwen4로 잰다(키는 ~/.oci/modal_proxy_token, GPU 비용 발생).
+맥의 서버는 이 스크립트가 켜고 끈다. 답변 원문이 든 결과는 올리지 않는다."""
 import fcntl, json, os, sys, tempfile, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
@@ -15,6 +16,7 @@ sys.path.remove(str(p.CODE))
 import langchain_openai
 from app import bank_rates, graph as g, tool_calling as tc
 assert str(ROOT / "app") in tc.__file__, tc.__file__
+MODAL = os.environ.get("QWEN4_MODAL", "").rstrip("/")
 KEEP = ("answer", "error", "stop_reason", "model_calls", "tool_calls", "rejected_replies", "llm")
 
 
@@ -25,12 +27,12 @@ def fetch(kind):
 bank_rates.fetch, plan = fetch, bank_rates.plan
 bank_rates.plan = lambda text, last, memory, today=None: plan(text, last, memory or {"banks": [bank_rates.HANA]}, today)
 real, ban = langchain_openai.ChatOpenAI, {str(i): -100 for i in p.hanja_tokens()}
-langchain_openai.ChatOpenAI = lambda **k: real(**k, **({"extra_body": {"logit_bias": ban}} if str(b.PORT) in str(k.get("base_url")) else {}))      # 한자 막기는 아직 app에 없다 (Modal에 올릴 때 넣는다)
+langchain_openai.ChatOpenAI = lambda **k: real(**k, **({"extra_body": {"logit_bias": ban}} if str(b.PORT) in str(k.get("base_url")) else {}))      # Modal에서는 서버가 막는다 (scripts/modal_model/no_hanja.py)
 
 
 def agent():
     c.api_agent()                                      # .env.llm의 키를 환경변수로 (출력하지 않는다)
-    os.environ.update(LOCAL_MODEL_URL=f"http://127.0.0.1:{b.PORT}/v1", LOCAL_MODEL_KEY="local")
+    os.environ.update(LOCAL_MODEL_URL=f"{MODAL or f'http://127.0.0.1:{b.PORT}'}/v1", LOCAL_MODEL_KEY=json.loads((Path.home() / ".oci/modal_proxy_token").read_text())["Authorization"].removeprefix("Bearer ") if MODAL else "local")
     return g.Agent()
 
 
@@ -76,12 +78,19 @@ def web(numbers):
     (ROOT / "eval/web_search/runs/route_web.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def run(argv):
+    {"core": core, "web": web}[argv[0]](argv[1]) if argv[0] in ("core", "web") else ask(*argv[:3], argv[3:])
+
+
 if __name__ == "__main__":
+    if MODAL:
+        run(sys.argv[1:])
+        sys.exit()
     with open(b.BENCH / ".measure.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         proc, sec = b.start_server(*b.MODELS["qwen4-4bit"])
         print("서버", sec, "초", flush=True)
         try:
-            {"core": core, "web": web}[sys.argv[1]](sys.argv[2]) if sys.argv[1] in ("core", "web") else ask(*sys.argv[1:4], sys.argv[4:])
+            run(sys.argv[1:])
         finally:
             b.stop_server(proc)

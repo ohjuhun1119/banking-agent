@@ -1,11 +1,10 @@
-"""내 컴퓨터(Mac)의 모델 서버를 먼저 쓰고, 안 되면 API 모델로 넘긴다. LOCAL_MODEL_URL을 비우면 꺼진다 (지금처럼 API만 쓴다).
+"""Modal에 띄운 Qwen4(scripts/modal_model)를 먼저 쓰고, 안 되면 API 모델로 넘긴다. LOCAL_MODEL_URL을 비우면 꺼진다 (지금처럼 API만 쓴다).
 
-  LOCAL_MODEL_URL    OpenAI 호환 주소 (예: http://<Mac의 Tailscale 주소>:18081/v1)
-  LOCAL_MODEL_KEY    그 서버의 접속 키
-  LOCAL_MODEL_PROXY  Tailscale 컨테이너의 HTTP 프록시 (예: http://tailscale:1055). 같은 컴퓨터면 비운다
+  LOCAL_MODEL_URL    OpenAI 호환 주소 (예: https://<이름>.modal.direct/v1). 시험할 때는 맥의 PolyStrata도 된다
+  LOCAL_MODEL_KEY    그 서버의 접속 키 (Modal은 Proxy Token의 <ID>.<Secret>)
 
-API로 넘기는 경우: Mac이 다른 질문을 처리하는 중, 연결 안 됨, 모델을 아직 올리는 중, 키가 틀림, 답하다가 끊김.
-한 번 실패하면 REST 초 동안 Mac을 건너뛴다. 답하다가 끊기면 쓰던 글을 버리고 API가 처음부터 다시 쓴다.
+API로 넘기는 경우: 다른 질문을 처리하는 중, 연결 안 됨, 서버가 꺼져 있거나 켜지는 중(켜져 있는지 묻는 요청이 Modal 서버를 깨운다), 키가 틀림, 답하다가 끊김.
+한 번 실패하면 REST 초 동안 건너뛴다. 답하다가 끊기면 쓰던 글을 버리고 API가 처음부터 다시 쓴다.
 """
 from __future__ import annotations
 
@@ -26,8 +25,8 @@ NOTE = """답은 한글로만 쓰고 한자나 다른 나라 글자를 섞지 �
 도구 결과에 없는 세율, 퍼센트, 기간, 날짜는 쓰지 않는다. 분수를 퍼센트로 바꾸지 않는다."""
 _api_only: ContextVar = ContextVar("api_only", default=False)
 REST = 30.0                   # 초
-SLOW, SLOW_REST = 60.0, 300.0 # 답은 했지만 이보다 오래 걸리면 Mac이 힘든 상태(메모리 부족 · 발열)로 보고 더 오래 쉰다
-CHECK_TIMEOUT = 3.0           # 부르기 전에 켜져 있는지 묻는 시간. 프록시는 Mac이 꺼져 있어도 연결을 받아 주므로 연결 제한만으로는 알 수 없다
+SLOW, SLOW_REST = 60.0, 300.0 # 답은 했지만 이보다 오래 걸리면 서버가 힘든 상태로 보고 더 오래 쉰다
+CHECK_TIMEOUT = 3.0           # 부르기 전에 켜져 있는지 묻는 시간. Modal은 서버가 꺼져 있어도 연결을 받아 주므로 연결 제한만으로는 알 수 없다
 # shortcut: 조각 사이의 침묵만 재고 쓰고 있는 답은 끊지 않는다. 느린 답 하나는 끝까지 기다리고 다음 질문부터 API로 보낸다 (SLOW)
 READ_TIMEOUT = 40.0           # 30분 시험에서 답 하나가 가장 길 때 32초였다
 
@@ -70,12 +69,12 @@ class LocalFirst:
                 ai = self.local.invoke(messages)
                 if time.monotonic() - start > SLOW:
                     self.rest_until = time.monotonic() + SLOW_REST
-                    log.warning("Mac 모델이 느려서 %d초 동안 API를 씁니다", SLOW_REST)
+                    log.warning("Qwen4가 느려서 %d초 동안 API를 씁니다", SLOW_REST)
                 llm_metrics.mark_local()
                 return ai
             except Exception as e:                # 어떤 이유든 사용자는 답을 받아야 한다
                 self.rest_until = time.monotonic() + REST
-                log.warning("Mac 모델을 %d초 건너뛰고 API로 넘깁니다: %s", REST, type(e).__name__)
+                log.warning("Qwen4를 %d초 건너뛰고 API로 넘깁니다: %s", REST, type(e).__name__)
                 llm_metrics.restart()
             finally:
                 self.busy.release()
@@ -91,14 +90,14 @@ def build(specs, api, max_tokens: int):
     from langchain_core.runnables import RunnableLambda
     from langchain_openai import ChatOpenAI
     key = os.environ.get("LOCAL_MODEL_KEY") or "none"
-    http = httpx.Client(proxy=os.environ.get("LOCAL_MODEL_PROXY") or None, trust_env=False)
+    http = httpx.Client(trust_env=False)
     timeout = httpx.Timeout(READ_TIMEOUT, connect=CHECK_TIMEOUT)
     chat = ChatOpenAI(base_url=url(), api_key=key, model=NAME, temperature=0, max_tokens=max_tokens, timeout=timeout, max_retries=0, reasoning_effort="none",
                       streaming=True, stream_usage=True, http_client=http, callbacks=[llm_metrics.TokenListener()]).bind_tools(specs)
 
     def is_up() -> bool:
-        res = http.get(url().removesuffix("/v1") + "/health", timeout=CHECK_TIMEOUT)
-        return res.status_code == 200 and res.json().get("loaded") is True
+        res = http.get(url().removesuffix("/v1") + "/health", headers={"Authorization": f"Bearer {key}"}, timeout=CHECK_TIMEOUT)
+        return res.status_code == 200 and (not res.content or res.json().get("loaded") is True)      # vLLM은 준비되면 빈 200을 준다. 꺼져 있으면 Modal이 503을 주면서 켜기 시작한다
 
     def with_note(messages):
         """맨 앞 시스템 메시지 끝에 NOTE를 붙인다 (받은 목록은 고치지 않는다: 실패하면 API가 원래 메시지를 쓴다)."""
