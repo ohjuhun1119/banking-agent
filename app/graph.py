@@ -977,7 +977,7 @@ class Agent:
         wanted = bank_rates.plan(question, last, state.get("rate"), day)
         if wanted and "resume" in wanted:
             return wanted["resume"]
-        if wanted and "pending" in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
+        if wanted and "pending" in wanted and "unread" not in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
             wanted = None                                     # '대출 이자 얼마예요?'는 예금 이자로 보지 않는다
         web = web_answer.plan(question, last, state.get("rate"), wanted, out_of_scope(question), bool(DEPOSIT_LOAN.search(question) or LOST_WITH_CARD.search(question)))
         if web and "again" in web:
@@ -990,7 +990,7 @@ class Agent:
             return self._ask_bank_calc(question, wanted, state, session_id, day, t0)
         said = bank_rates.answer(question, wanted)
         update = {"messages": [HumanMessage(question), AIMessage(content=said["saved"])]}
-        remember = {k: wanted[k] for k in ("banks", "kinds", "term", "compare", "pending") if k in wanted}
+        remember = {k: wanted[k] for k in ("banks", "kinds", "term", "compare", "without", "pending") if k in wanted}
         if remember:                                          # 같은 메시지의 다음 질문이 미뤄 둔 이자 질문을 지우지 않게 한다
             update["rate"] = {**{k: v for k, v in (state.get("rate") or {}).items() if k in ("pending", "calc", "web")}, **remember, **({"calc": wanted["start"]} if "start" in wanted else {})}
         self.graph.update_state(cfg, update, as_node="evidence")
@@ -999,7 +999,7 @@ class Agent:
         return {"answer": said["answer"], "saved_answer": said["saved"] if said["saved"] != said["answer"] else None, "error": None, "stop_reason": None, "tool_calls": 1, "model_calls": 0,
                 "notes_stripped": 0, "rejected_replies": [], "llm": [], "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
                 "evidence": [], "evidence_text": "", "ms": ms,
-                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending", "start", "web")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
+                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending", "start", "web", "unread")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
                            "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "rates"}]}
 
     def _ask_web(self, question: str, wanted: dict, state: dict, session_id: str, today: date, t0: float) -> dict:

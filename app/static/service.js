@@ -10,21 +10,13 @@
   }
   function won(n) { return Number(n).toLocaleString("ko-KR"); }
 
-  var memorySid = null;
+  // 새로고침하면 화면의 대화가 사라지므로 서버의 대화도 새로 시작한다 (저장해 두면 보이지 않는 앞 대화가 답에 영향을 준다)
+  var sid = null;
   function sessionId() {
-    try {
-      var v = sessionStorage.getItem("sid");
-      if (!v) { v = crypto.randomUUID(); sessionStorage.setItem("sid", v); }
-      return v;
-    } catch (e) {
-      if (!memorySid) memorySid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-      return memorySid;
-    }
+    if (!sid) sid = window.crypto && crypto.randomUUID ? crypto.randomUUID() : "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    return sid;
   }
-  function newSession() {
-    try { sessionStorage.removeItem("sid"); } catch (e) { /* 저장소를 못 쓰면 메모리 값만 바꾼다 */ }
-    memorySid = null;
-  }
+  function newSession() { sid = null; }
 
   function call(path, options) {
     var init = Object.assign({ credentials: "same-origin", headers: { "Content-Type": "application/json" } }, options || {});

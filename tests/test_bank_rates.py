@@ -182,6 +182,87 @@ def test_an_unrelated_reply_to_the_question_goes_on_as_usual(api):
     assert hf.count_requests() == 1
 
 
+# ---------- '○○은행 말고' ----------
+SAW = {"banks": [br.HANA], "kinds": ["savings"]}
+
+
+@pytest.mark.parametrize("text, without", [
+    ("하나은행말고", [br.HANA]), ("하나은행 말고는요?", [br.HANA]), ("하나 말고", [br.HANA]), ("하나은행 빼고", [br.HANA]), ("하나은행 제외하고 보여줘", [br.HANA]), ("하나은행 적금 말고", [br.HANA]), ("하나은행 말고도 알려줘", [br.HANA]),
+    ("하나은행 말고 적금 금리 알려줘", [br.HANA]), ("적금 금리 하나은행 말고 알려줘", [br.HANA]), ("하나은행이랑 국민은행 빼고", ["KB국민은행", br.HANA]), ("신한, 우리은행 빼고 보여줘", ["신한은행", "우리은행"]), ("다른 데는?", None), ("다른 은행은?", None)])
+def test_leaving_a_bank_out_compares_the_rest(api, text, without):
+    got = wants(text, br.NOTE_MARK, SAW)
+    assert (got["banks"], got["compare"], got["kinds"], got["ask"], got.get("without")) == ([], True, ["savings"], False, without)
+
+
+@pytest.mark.parametrize("text, banks, kinds", [("하나은행 말고 카카오뱅크", ["카카오뱅크"], ["savings"]), ("하나은행이 아니라 국민은행이요", ["KB국민은행"], ["savings"]), ("하나은행 적금 말고 예금은?", [br.HANA], ["deposit"])])
+def test_the_bank_named_instead_is_shown(api, text, banks, kinds):
+    got = wants(text, br.NOTE_MARK, SAW)
+    assert (got["banks"], got["kinds"], got["compare"]) == (banks, kinds, False)
+
+
+@pytest.mark.parametrize("text", ["하나은행 말고 점심 추천해줘", "하나은행 말고 대출", "하나은행 앱 말고 창구에서 해지돼요?"])
+def test_leaving_a_bank_out_of_another_topic_is_not_a_rate_question(api, text):
+    assert wants(text, br.NOTE_MARK, SAW) is None
+
+
+def test_the_left_out_bank_stays_out_of_the_comparison(api):
+    a, m = agent()
+    a.ask("신한은행 예금 금리 알려줘", "s")
+    said = a.ask("신한은행 말고", "s")["answer"]
+    assert "신한은행 말고 다른 은행별" in said and "나예금" in said and "다예금" in said and "가예금" not in said and "라예금" not in said
+    said = a.ask("6개월은?", "s")["answer"]
+    assert "나예금" in said and "가예금" not in said and m.prompts == []
+
+
+def test_leaving_a_bank_out_when_asked_whose_deposit_it_is(api):
+    memory = {"pending": "1000만원 해지하면 이자 얼마예요?"}
+    assert wants("하나은행 말고", br.ASK_CALC, memory) == {"say": br.ASK_CALC, **memory}
+    assert wants("하나은행 말고 카카오뱅크", br.ASK_CALC, memory)["calc"] == "카카오뱅크"
+    assert wants("신한은행 말고 국민은행 예금 해지하면 이자 얼마예요?")["calc"] == "KB국민은행"
+
+
+def test_savings_ask_for_the_bank_after_talking_about_the_hana_deposit(api):
+    a, m = agent()
+    a.ask("하나은행 정기예금은 일부해지를 몇 번까지 할 수 있어요?", "s")
+    assert a.ask("적금 금리 알려줘", "s")["answer"].startswith("어느 은행의 적금")
+    assert "마적금" in a.ask("신한은행", "s")["answer"]
+
+
+@pytest.mark.parametrize("text, ask", [("적금 금리 알려줘", True), ("예금 금리 알려줘", True), ("적금 6개월 금리 얼마예요?", True), ("적금", True), ("적금 추천해줘", True), ("적금은요?", False), ("적금도 알려줘", False), ("그 은행 적금 알려줘", False),
+                                       ("그럼 적금 금리 알려줘", False), ("6개월은?", False), ("우대 조건은 뭐예요?", False), ("금리 알려줘", False)])
+def test_a_complete_new_question_asks_for_the_bank_again(api, text, ask):
+    got = wants(text, br.NOTE_MARK, {"banks": ["KB국민은행"], "kinds": ["savings"]})
+    assert got["ask"] is ask and got["banks"] == ([] if ask else ["KB국민은행"])
+
+
+# ---------- 은행을 물었는데 알아듣지 못했을 때 ----------
+def test_a_mistyped_bank_is_asked_again_and_the_next_reply_works(api):
+    a, m = agent()
+    a.ask("적금 금리 알려줘", "s")
+    again = a.ask("구김ㄴ", "s")["answer"]
+    assert again.startswith(br.UNREAD) and "적금" in again
+    assert "**신한은행 적금**" in a.ask("신한은행", "s")["answer"] and m.prompts == []
+
+
+def test_a_short_bank_name_still_answers_after_something_else(api):
+    a, _ = agent()
+    a.ask("예금 금리 알려줘", "s")
+    a.ask("오늘 날씨 어때?", "s")
+    assert "나예금" in a.ask("국민", "s")["answer"]
+
+
+def test_a_mistyped_bank_for_a_calculation_is_asked_again(api):
+    a, m = agent()
+    a.ask("1000만원 해지하면 이자 얼마예요?", "s")
+    assert a.ask("카카ㅗ", "s")["answer"] == br.UNREAD + br.ASK_CALC
+    assert "카카오뱅크 예금의 중도해지 이자" in a.ask("카카오", "s")["answer"] and m.prompts == []
+
+
+@pytest.mark.parametrize("text", ["고마워요", "취소", "세금", "예금자보호", "점심 메뉴 추천해줘", "됐어요"])
+def test_other_replies_are_not_taken_for_a_mistyped_bank(api, text):
+    assert wants(text, br.ASK, {"kinds": ["savings"], "banks": []}) is None
+
+
 # ---------- 다른 은행의 해지 이자 ----------
 def test_other_banks_are_not_answered_with_hana_terms(api):
     a, m = agent()
