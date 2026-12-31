@@ -42,7 +42,7 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc, web_answer  # noqa: E402
+from app import answer_cache, bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc, web_answer  # noqa: E402
 from app.answer_check import (asks_how_to_handoff, claims_handoff_done, claims_tax_free, claims_termination_fee, drop_tax_rates, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
@@ -838,6 +838,14 @@ def build_graph(model=None, search_fn=None, tool_timeout: float | None = None, m
     return builder.compile(checkpointer=checkpointer or MemorySaver())
 
 
+CACHED = {"model_calls": 0, "llm": [], "rejected": []}       # 저장된 답은 모델을 부르지 않는다
+
+
+def _cached_call(name: str, saved: dict, t0: float) -> dict:
+    return {"name": name, "args": {"saved_question": saved["question"]}, "status": "cached", "ms": int((time.perf_counter() - t0) * 1000), "retried": False, "duplicate": False,
+            "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "cache"}
+
+
 class Agent:
     """세션별로 대화를 이어 가는 에이전트. ask()가 한 질문을 처리하고 결과를 dict로 돌려준다."""
 
@@ -955,8 +963,15 @@ class Agent:
                 {"name": "web_search", "args": {"bank": bank} if bank else {}, "status": wanted["status"], "ms": 0, "retried": False, "duplicate": False, "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "web"}]}
         else:
             try:
-                self.web_model = self.web_model or tc.get_model(specs=[web_answer.w.SPEC])
-                said = web_answer.answer(wanted, self.web_model, today)
+                fresh = answer_cache.enabled() and not wanted.get("before")      # 앞 답에 이어 물은 말은 저장하지 않는다
+                saved = fresh and answer_cache.find(f"web:{bank}", wanted["question"], day=today.isoformat())
+                if saved:
+                    said = {**CACHED, "answer": saved["answer"], "evidence": saved["evidence"], "trace": [_cached_call("web_search", saved, t0)]}
+                else:
+                    self.web_model = self.web_model or tc.get_model(specs=[web_answer.w.SPEC])
+                    said = web_answer.answer(wanted, self.web_model, today)
+                    if fresh and not said["rejected"]:
+                        answer_cache.keep(f"web:{bank}", wanted["question"], said, day=today.isoformat())
             except Exception as e:                            # 한도 초과 · 모델 고장: 대화에 남기지 않는다
                 error = str(e) if isinstance(e, tc.BudgetExceeded) else f"모델 호출 실패 ({tc.active_model_name()}): {e}. {tc.model_failure_hint()}"
                 return {**out, "answer": None, "error": error, "stop_reason": "model_error", "tool_calls": 0, "model_calls": 0, "rejected_replies": [], "llm": [], "evidence": [], "evidence_text": "",
@@ -990,25 +1005,51 @@ class Agent:
             return rates
         question = rates or question
         bank = {"rate": {"banks": [bank_rates.HANA]}} if bank_rates.enabled() and bank_rates.find_banks(question) == [bank_rates.HANA] else {}
+        t0, earlier = time.perf_counter(), self._cache_context(question, session_id, gate)
+        day = today or date.today().isoformat()
+        saved = answer_cache.find("terms", question, earlier, day) if earlier is not None else None
+        if saved:
+            thread = {"configurable": {"thread_id": session_id}}
+            confirmed = (self.graph.get_state(thread).values or {}).get("confirmed") or {}
+            self.graph.update_state(thread, {"messages": [HumanMessage(question), AIMessage(content=saved["answer"])], **bank}, as_node="evidence")
+            return {**CACHED, "answer": saved["answer"], "saved_answer": None, "error": None, "stop_reason": None, "tool_calls": 1, "notes_stripped": 0, "rejected_replies": [], "confirmed": confirmed,
+                    "confirmed_text": describe_confirmed(confirmed), "session_id": session_id, "evidence": saved["evidence"], "evidence_text": format_evidence(saved["evidence"]),
+                    "trace": [_cached_call("search_terms", saved, t0)], "ms": int((time.perf_counter() - t0) * 1000)}
         cfg = {"configurable": {"thread_id": session_id}, "recursion_limit": RECURSION_LIMIT,
                "run_name": "banking-agent-turn", "tags": ["banking-agent"], "metadata": {"session_id": session_id}}      # LANGSMITH_TRACING=true일 때 구분용 (꺼져 있으면 무시)
         traced = langfuse_config(session_id)                          # 꺼져 있으면 {}: 로컬 Langfuse 트레이스 (app/tracing.py)
         if traced:
             cfg["callbacks"] = traced["callbacks"]
             cfg["metadata"] = {**cfg["metadata"], **traced["metadata"]}
-        t0 = time.perf_counter()
         # confirmed와 messages는 일부러 넣지 않는다: 체크포인터에 저장된 세션 값이 이어진다
         final = self.graph.invoke({"messages": [HumanMessage(question)], "today": today, "tool_calls": 0, "model_calls": 0,
                                    "trace": [], "stop_reason": None, "error": None, "evidence": [], "session_id": session_id, "notes_stripped": 0, "rejected_replies": [], "llm": [], "gate": gate, **bank}, cfg)
         last = final["messages"][-1] if final.get("messages") else None
         answer = None if final.get("error") else (last.content if isinstance(last, AIMessage) and not last.tool_calls else None)
         confirmed = final.get("confirmed") or {}
+        if (earlier is not None and answer and final.get("model_calls") and not final.get("stop_reason") and not final.get("rejected_replies") and final.get("trace")
+                and all(t["name"] == "search_terms" and t["status"] == "ok" for t in final["trace"])):      # 모델이 약관만 찾아 쓴, 점검에 한 번도 걸리지 않은 답
+            answer_cache.keep("terms", question, {"answer": answer, "evidence": final.get("evidence")}, earlier, day)
         return {"answer": answer, "saved_answer": None, "error": final.get("error"), "stop_reason": final.get("stop_reason"),
                 "tool_calls": final.get("tool_calls", 0), "model_calls": final.get("model_calls", 0), "notes_stripped": final.get("notes_stripped", 0), "rejected_replies": final.get("rejected_replies") or [], "trace": final.get("trace", []), "llm": final.get("llm") or [],
                 "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
                 "evidence": [] if final.get("error") else final.get("evidence") or [],
                 "evidence_text": "" if final.get("error") else format_evidence(final.get("evidence") or []),
                 "ms": int((time.perf_counter() - t0) * 1000)}
+
+    def _cache_context(self, question: str, session_id: str, gate: tuple[bool, bool] | None) -> list[str] | None:
+        """저장된 약관 답을 써도 되는 자리면 사용자가 앞에서 한 말, 아니면 None. 상담 요청 · 딴 얘기 · 되물음에 대한 답 · 다른 은행 얘기 중에는 쓰지 않는다."""
+        if not answer_cache.enabled():
+            return None
+        from app.suggest import asks_back                     # suggest가 이 모듈을 불러오므로 쓸 때 불러온다
+        state = self.graph.get_state({"configurable": {"thread_id": session_id}}).values or {}
+        before = list(state.get("messages", []))
+        asked = [*before, HumanMessage(question)]
+        last = next((str(m.content) for m in reversed(before) if isinstance(m, AIMessage) and not m.tool_calls), "")
+        other = set((state.get("rate") or {}).get("banks") or []) - {bank_rates.HANA} and bank_rates.find_banks(question) != [bank_rates.HANA]
+        if handoff_intent(asked) or handoff_question(question) or other or asks_back(last) or off_topic(question, *_gate({"messages": asked, "gate": gate})):
+            return None
+        return [str(m.content) for m in before if isinstance(m, HumanMessage)]
 
     def reset(self, session_id: str = "default") -> None:
         self.checkpointer.delete_thread(session_id)

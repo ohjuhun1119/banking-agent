@@ -20,6 +20,7 @@ DB_PATH = Path(os.environ.get("LLM_USAGE_DB", ROOT / "data" / "llm_usage.sqlite3
 DEFAULT_LIMIT = 300
 DEFAULT_USER_LIMIT = 30
 DEFAULT_SUGGEST_LIMIT = 100
+DEFAULT_CACHE_LIMIT = 100                                    # 저장된 답을 다시 써도 되는지 묻는 호출 (app/answer_cache.py)
 DEFAULT_SEARCH_LIMIT, DEFAULT_SEARCH_USER_LIMIT = 25, 10      # Tavily 무료 한도는 한 달 1,000번이다
 current_user: contextvars.ContextVar = contextvars.ContextVar("usage_user", default=None)      # 요청을 처리하는 동안 누구의 호출인지 (api.py가 정한다)
 KST = dt.timezone(dt.timedelta(hours=9))
