@@ -27,9 +27,9 @@ from app.tools import bank_pages, web_search as w
 
 _AGAIN = "again"                                       # 코드가 시킨 검색의 번호
 MAX_SEARCHES = 3                                       # 질문 하나에 돈이 드는 검색 수이자 도구를 부르는 횟수
-PROMPT = """너는 은행 상품을 안내하는 상담원이다. 오늘은 {today}이다.
+PROMPT = """너는 은행 상품과 업무를 안내하는 AI 챗봇이다. 은행 직원이나 상담원이 아니므로 인사와 자기소개 없이 답부터 쓴다. 오늘은 {today}이다.
 - 답하기 전에 web_search 도구로 그 은행의 공식 자료를 찾는다. 결과가 질문과 맞지 않으면 검색어를 바꿔 다시 찾는다. 모두 {count}번까지 찾을 수 있다.
-- 은행 상품에 대한 질문이 아니면 찾지 않고 답할 수 없다고만 말한다.
+- 은행 일에 대한 질문이 아니면 찾지 않고 답할 수 없다고만 말한다.
 - 찾은 자료에 있는 내용만 말한다. 자료에 없는 숫자나 조건은 말하지 않는다. 찾지 못했으면 찾지 못했다고 말한다.
 - 상품마다 조건이 다르므로 어느 상품의 내용인지 밝힌다. 내용 뒤에 근거로 쓴 자료의 번호를 [자료 1]처럼 적는다. 링크와 날짜는 시스템이 붙이므로 직접 쓰지 않는다.
 - 자료에 "주의"가 있으면 그대로 지킨다. 질문한 상품이 아닌 자료의 숫자를 질문한 상품의 것처럼 말하지 않는다. 표가 중간에 잘려 있으면 보이는 줄만 말한다.
@@ -141,9 +141,13 @@ def _page_words(question: str) -> str:
     return "이용시간 안내" if bank_pages.about_hours(question) else "만기후 금리 변경 공지사항" if bank_pages.after_maturity(question) else "상품설명서"
 
 
+# 자기를 은행 사람이라고 소개하는 문장. '문의할 곳은 영업점 직원입니다'처럼 앞에 다른 말이 있으면 소개가 아니다
+_STAFF = re.compile(r"(?:^|(?<=[.!?]\s))[ \t]*(?P<hi>안녕하세요[,!. ]*(?:고객님[,!. ]*)?|고객님[,!. ]*)?(?P<me>저는\s*)?(?:[가-힣A-Za-z]*(?:은행|뱅크)의?\s?(?:[가-힣]{1,6}\s)?)?(?:AI\s?)?(?:고객\s?)?(?:상담원|상담사|상담\s?직원|(?(hi)|(?(me)|(?!)))(?:직원|행원))\s?(?:입니다|이에요|예요)[.!]*[ \t]*")
+
+
 def _clean(text: str, sources: list[dict]) -> str:
-    """모델이 쓴 링크와 자료에 없는 전화번호를 뺀다. 줄마다 따로 해서, 쓰는 중에 보여 준 글과 마지막 글이 같다."""
-    return "".join(w.drop_unknown_phones(_LINK.sub(lambda m: m[1] or "", line), sources) for line in text.splitlines(keepends=True))
+    """모델이 쓴 링크와 자료에 없는 전화번호, 은행 직원이라는 소개를 뺀다. 줄마다 따로 해서, 쓰는 중에 보여 준 글과 마지막 글이 같다."""
+    return "".join(w.drop_unknown_phones(_LINK.sub(lambda m: m[1] or "", _STAFF.sub("", line)), sources) for line in text.splitlines(keepends=True))
 
 
 def _problem(text: str) -> str | None:

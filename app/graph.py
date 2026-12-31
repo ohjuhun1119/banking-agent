@@ -43,15 +43,15 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import answer_cache, answer_judge, bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc, web_answer  # noqa: E402
-from app.answer_check import (asks_how_to_handoff, claims_handoff_done, claims_tax_free, claims_termination_fee, drop_tax_rates, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
+from app import answer_cache, answer_judge, bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc, understand, web_answer  # noqa: E402
+from app.answer_check import (_ROLE_PLAY, asks_how_to_handoff, claims_handoff_done, claims_tax_free, claims_termination_fee, drop_tax_rates, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
 from app.elapsed_period import lookup_args  # noqa: E402
 from app.grounding import FIELD_LABELS, describe_dropped, extract_facts, ground_calc_args  # noqa: E402
 from app.llm_metrics import measured_invoke  # noqa: E402
 from app.slots import fill_missing_from_text, own_values_only  # noqa: E402
-from app.scope import VALUE, awaiting_reply, in_conversation, off_topic, reply_off_topic  # noqa: E402
+from app.scope import STRONG_OVERRIDE, VALUE, awaiting_reply, in_conversation, off_topic, reply_off_topic  # noqa: E402
 from app.tracing import langfuse_config  # noqa: E402
 from app.tools import handoff as hf  # noqa: E402
 from app.state import AgentState, accepted_values, describe_confirmed  # noqa: E402
@@ -124,7 +124,7 @@ DEPOSIT_WORDS = re.compile(r"예금|해지|해약|중도|만기|약관|재예치
 
 
 # shortcut: 서버를 켤 때 한 번 정한다. 실행 중에 키를 바꾸면 다시 켜야 문구가 바뀐다
-_HELP = ("은행별 예금 · 적금 금리와 정기예금 중도해지 이자, 『하나의 정기예금』 약관, 은행 공식 자료에 있는 대출 · 카드 · 적금의 일반 조건을 안내해요. " if web_answer.enabled()
+_HELP = ("은행별 예금 · 적금 금리와 정기예금 중도해지 이자, 『하나의 정기예금』 약관, 은행 공식 자료에 있는 대출 · 카드 · 환전 · 송금 같은 은행 업무를 안내해요. " if web_answer.enabled()
          else "은행별 예금 · 적금 금리와 정기예금 중도해지 이자, 『하나의 정기예금』 약관을 안내해요. " if bank_rates.enabled()
          else "『하나의 정기예금』 약관 안내와 중도해지 이자 계산만 도와드려요. ")
 OUT_OF_SCOPE_TEXT = ("죄송해요, " + ("보험 · 주식" if web_answer.enabled() else "대출 · 카드 · 보험") + " 같은 다른 상품은 여기서 안내해 드릴 수 없어요. 저는 " + _HELP +
@@ -857,11 +857,15 @@ def build_graph(model=None, search_fn=None, tool_timeout: float | None = None, m
     builder.add_node("limit", limit_node)
     builder.add_node("evidence", make_evidence_node(search_fn, tool_timeout))
     def entry(state: dict) -> str:                            # 상담원 연결 요청과 범위 밖 질문은 모델을 거치지 않는다 (상담 요청이 먼저)
-        if handoff_intent(state["messages"]):
+        if state.get("scope") not in ("ok", "off") and handoff_intent(state["messages"]):
             return "handoff"
         last = state["messages"][-1] if state["messages"] else None
         if isinstance(last, HumanMessage):
             text = str(last.content)
+            if state.get("scope") == "off":
+                return "off_topic"                                # 말뜻을 읽은 모델이 은행 일이 아니라고 했다 (app/understand.py)
+            if state.get("scope") in ("ok", "handoff"):
+                return "handoff_info" if handoff_question(text) else "agent"
             if out_of_scope(text):
                 return "decline"                                  # 낱말 차단 목록: 대출 · 카드 같은 다른 상품 (OUT_OF_SCOPE_TEXT)
             if handoff_question(text):
@@ -897,7 +901,8 @@ def _cached_call(name: str, saved: dict, t0: float) -> dict:
 class Agent:
     """세션별로 대화를 이어 가는 에이전트. ask()가 한 질문을 처리하고 결과를 dict로 돌려준다."""
 
-    def __init__(self, checkpointer=None, web_model=None, **kwargs):
+    def __init__(self, checkpointer=None, web_model=None, understand_model=None, **kwargs):
+        self.understand_model = understand_model              # 말뜻을 읽는 모델 (시험용. 없으면 UNDERSTAND 설정을 따른다)
         self.web_model = web_model                            # 웹에서 찾아 답하는 모델 (없으면 처음 쓸 때 만든다). 도구는 web_search 하나만 붙인다
         self.checkpointer = checkpointer or MemorySaver()
         self.graph = build_graph(checkpointer=self.checkpointer, **kwargs)
@@ -905,19 +910,44 @@ class Agent:
     def ask(self, question: str, session_id: str = "default", today: str | None = None) -> dict:
         """한 메시지에 답한다. 질문이 여러 개면 하나씩 처리하고 제목을 붙여 합친다."""
         prev = next((m for m in reversed(self.history(session_id)) if isinstance(m, AIMessage) and not m.tool_calls), None)
-        parts = questions.split(question, prev is not None and HANDOFF_CONFIRM_MARK in str(prev.content))
-        return self._ask_one(question, session_id, today) if len(parts) < 2 else self._ask_many(parts, session_id, today)
+        t0 = time.perf_counter()
+        seen = self._read(question, session_id)
+        spent = int((time.perf_counter() - t0) * 1000)        # 응답 시간에 말뜻을 읽은 시간도 넣는다
+        parts = [] if seen and not seen["many"] else questions.split(question, prev is not None and HANDOFF_CONFIRM_MARK in str(prev.content))      # 사정을 길게 말하고 하나를 물은 글을 문장마다 나누지 않는다
+        res = self._ask_one(question, session_id, today, seen=seen) if len(parts) < 2 else self._ask_many(parts, session_id, today)
+        return {**res, "ms": (res.get("ms") or 0) + spent, "understand_ms": spent}
+
+    def _read(self, question: str, session_id: str) -> dict | None:
+        """말뜻 (app/understand.py). 규칙을 바꾸라는 말, 상담 안내, '상담 요청을 저장할까요?'에 대한 '네'는 정해 둔 답이 있어 모델에 묻지 않는다."""
+        if not bank_rates.enabled() or STRONG_OVERRIDE.search(question) or _ROLE_PLAY.search(question):
+            return None
+        state = self.graph.get_state({"configurable": {"thread_id": session_id}}).values or {}
+        rate = state.get("rate") or {}
+        bank = set(bank_rates.find_banks(question) or rate.get("banks") or [(rate.get("web") or {}).get("bank")]) - {bank_rates.HANA, None}
+        if handoff_question(question) and (re.search(r"상담[원사]", question) or not bank and not out_of_scope(question)):      # '부산은행 고객센터 상담 시간'은 그 은행의 일이다
+            return None
+        before = list(state.get("messages", []))
+        if not handoff_request(question) and handoff_intent([*before, HumanMessage(question)]):
+            return None
+        return understand.read(question, before, state.get("rate"), self.understand_model)
 
     def _ask_many(self, parts: list[tuple[str, str]], session_id: str, today: str | None) -> dict:
-        t0, results, texts, saved, listener = time.perf_counter(), [], [], [], progress.listener.get()
+        t0 = time.perf_counter()
+        reads = [self._read(text, session_id) for text, _ in parts[:-1]]      # 인사만 한 문장은 질문으로 치지 않는다
+        kept = [(p, r) for p, r in zip(parts, reads) if not (r and (r["topic"] in ("chat", "unclear") or r["topic"] == "handoff" and not handoff_request(p[0])))]
+        parts, first = [p for p, _ in kept] + parts[-1:], kept[0][1] if kept else None
+        if len(parts) == 1:
+            return self._ask_one(parts[0][0], session_id, today, seen=self._read(parts[0][0], session_id))
+        results, texts, saved, listener = [], [], [], progress.listener.get()
         gate = _gate({"messages": [*self.history(session_id), HumanMessage("")]})
         wants_handoff = handoff_request(parts[-1][0])
         for i, (text, asked) in enumerate(parts):
             heading = f"**{i + 1}. {OUT_OF_SCOPE_WORDS.search(asked).group() if out_of_scope(asked) else questions.title(asked)}**\n"
             token = progress.listener.set(progress.titled(listener, heading)) if listener else None
+            seen = first if i == 0 and first else self._read(text, session_id)      # 앞 질문의 답으로 대화가 바뀌었을 수 있어 다시 읽는다
             try:
                 with local_model.api_only(or_local=True):     # 질문이 여러 개면 API 모델이 답한다 (2개일 때 Qwen4 79/90, gpt-6-luna 30/30, 2026-12-29)
-                    res = self._ask_one(text, session_id, today, gate)
+                    res = self._ask_one(text, session_id, today, gate, seen)
             finally:
                 if token:
                     progress.listener.reset(token)
@@ -961,7 +991,7 @@ class Agent:
         return {**results[-1], **joined, **total, "answer": answer, "saved_answer": kept, "error": None, "stop_reason": stop, "evidence": cards, "evidence_text": format_evidence(cards),
                 "ms": int((time.perf_counter() - t0) * 1000)}
 
-    def _ask_rates(self, question: str, session_id: str, gate: tuple[bool, bool] | None = None, today: str | None = None, again: bool = False) -> dict | str | None:
+    def _ask_rates(self, question: str, session_id: str, gate: tuple[bool, bool] | None = None, today: str | None = None, again: bool = False, seen: dict | None = None) -> dict | str | None:
         """은행별 금리 질문이면 그래프 · 모델 없이 답한다. 받은 금리는 저장할 수 없어 대화에는 메모만 남긴다 (app/bank_rates.py).
         되물은 은행이 하나은행이면 그래프가 답할 글(앞의 이자 질문)을 돌려준다. again: 앞 질문에 은행을 채운 글이라 직전 답에 이어 보지 않는다."""
         if not bank_rates.enabled():
@@ -969,17 +999,25 @@ class Agent:
         t0, cfg = time.perf_counter(), {"configurable": {"thread_id": session_id}}
         state = self.graph.get_state(cfg).values or {}
         before = list(state.get("messages", []))
-        if handoff_intent([*before, HumanMessage(question)]):
+        if not seen and handoff_intent([*before, HumanMessage(question)]):
             return None
         last = next((str(m.content) for m in reversed(before) if isinstance(m, AIMessage) and not m.tool_calls), "")
         last = "" if again else last
         day = date.fromisoformat(today) if today else date.today()
-        wanted = bank_rates.plan(question, last, state.get("rate"), day)
+        if seen:
+            who, plan = understand.plan(seen, question, last, state.get("rate"), day)
+            if who in ("graph", "off"):
+                return {"scope": "off" if who == "off" else "handoff" if seen["topic"] == "handoff" else "ok"}
+            if who == "web":
+                return self._ask_web(question, plan, state, session_id, day, t0)
+            wanted = plan if who != "handoff" else {"say": NO_CONNECT_TEXT, "chat": True}
+        else:
+            wanted = bank_rates.plan(question, last, state.get("rate"), day)
         if wanted and "resume" in wanted:
             return wanted["resume"]
-        if wanted and "pending" in wanted and "unread" not in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
+        if not seen and wanted and "pending" in wanted and "unread" not in wanted and (out_of_scope(question) or off_topic(question, *_gate({"messages": [*before, HumanMessage(question)], "gate": gate}))):
             wanted = None                                     # '대출 이자 얼마예요?'는 예금 이자로 보지 않는다
-        web = web_answer.plan(question, last, state.get("rate"), wanted, out_of_scope(question), bool(DEPOSIT_LOAN.search(question) or LOST_WITH_CARD.search(question)))
+        web = None if seen else web_answer.plan(question, last, state.get("rate"), wanted, out_of_scope(question), bool(DEPOSIT_LOAN.search(question) or LOST_WITH_CARD.search(question)))
         if web and "again" in web:
             return self._ask_rates(web["again"], session_id, gate, today, again=True) or web["again"]
         if web:
@@ -996,10 +1034,12 @@ class Agent:
         self.graph.update_state(cfg, update, as_node="evidence")
         ms = int((time.perf_counter() - t0) * 1000)
         confirmed = state.get("confirmed") or {}
-        return {"answer": said["answer"], "saved_answer": said["saved"] if said["saved"] != said["answer"] else None, "error": None, "stop_reason": None, "tool_calls": 1, "model_calls": 0,
+        if "chat" in wanted:                                  # 인사와 상담 확인은 금리를 찾은 것이 아니다
+            wanted = None
+        return {"answer": said["answer"], "saved_answer": said["saved"] if said["saved"] != said["answer"] else None, "error": None, "stop_reason": None, "tool_calls": int(wanted is not None), "model_calls": 0,
                 "notes_stripped": 0, "rejected_replies": [], "llm": [], "confirmed": confirmed, "confirmed_text": describe_confirmed(confirmed), "session_id": session_id,
                 "evidence": [], "evidence_text": "", "ms": ms,
-                "trace": [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending", "start", "web", "unread")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
+                "trace": [] if wanted is None else [{"name": "bank_rates", "args": {k: v for k, v in wanted.items() if k not in ("say", "pending", "start", "web", "unread")}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
                            "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "rates"}]}
 
     def _ask_web(self, question: str, wanted: dict, state: dict, session_id: str, today: date, t0: float) -> dict:
@@ -1046,13 +1086,14 @@ class Agent:
                 "trace": [{"name": "bank_interest", "args": {"bank": bank}, "status": said["status"], "ms": ms, "retried": False, "duplicate": False,
                            "dropped": {}, "filled": {}, "ignored": [], "forced": True, "forced_kind": "bank_calc"}]}
 
-    def _ask_one(self, question: str, session_id: str, today: str | None, gate: tuple[bool, bool] | None = None) -> dict:
+    def _ask_one(self, question: str, session_id: str, today: str | None, gate: tuple[bool, bool] | None = None, seen: dict | None = None) -> dict:
         if today:
             date.fromisoformat(today)                         # 잘못된 날짜는 여기서 ValueError
-        rates = self._ask_rates(question, session_id, gate, today)
-        if isinstance(rates, dict):
+        rates = self._ask_rates(question, session_id, gate, today, seen=seen)
+        if isinstance(rates, dict) and "scope" not in rates:
             return rates
-        question = rates or question
+        scope = rates["scope"] if isinstance(rates, dict) else None
+        question = rates if isinstance(rates, str) else question
         bank = {"rate": {"banks": [bank_rates.HANA]}} if bank_rates.enabled() and bank_rates.find_banks(question) == [bank_rates.HANA] else {}
         t0, earlier = time.perf_counter(), self._cache_context(question, session_id, gate)
         day = today or date.today().isoformat()
@@ -1072,7 +1113,7 @@ class Agent:
             cfg["metadata"] = {**cfg["metadata"], **traced["metadata"]}
         # confirmed와 messages는 일부러 넣지 않는다: 체크포인터에 저장된 세션 값이 이어진다
         final = self.graph.invoke({"messages": [HumanMessage(question)], "today": today, "tool_calls": 0, "model_calls": 0,
-                                   "trace": [], "stop_reason": None, "error": None, "evidence": [], "session_id": session_id, "notes_stripped": 0, "rejected_replies": [], "llm": [], "gate": gate, **bank}, cfg)
+                                   "trace": [], "stop_reason": None, "error": None, "evidence": [], "session_id": session_id, "notes_stripped": 0, "rejected_replies": [], "llm": [], "gate": gate, "scope": scope, **bank}, cfg)
         last = final["messages"][-1] if final.get("messages") else None
         answer = None if final.get("error") else (last.content if isinstance(last, AIMessage) and not last.tool_calls else None)
         confirmed = final.get("confirmed") or {}
