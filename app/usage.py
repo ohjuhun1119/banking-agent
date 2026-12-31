@@ -21,6 +21,8 @@ DEFAULT_LIMIT = 300
 DEFAULT_USER_LIMIT = 30
 DEFAULT_SUGGEST_LIMIT = 100
 DEFAULT_CACHE_LIMIT = 100                                    # 저장된 답을 다시 써도 되는지 묻는 호출 (app/answer_cache.py)
+DEFAULT_UNDERSTAND_LIMIT = 500                               # 말뜻을 읽는 호출 (app/understand.py)
+UNDERSTAND_USER_LIMIT = 100                                  # 그중 한 사람 몫. 한 사람이 전체를 다 쓰면 모두가 낱말 규칙으로 돌아간다
 DEFAULT_SEARCH_LIMIT, DEFAULT_SEARCH_USER_LIMIT = 25, 10      # Tavily 무료 한도는 한 달 1,000번이다
 current_user: contextvars.ContextVar = contextvars.ContextVar("usage_user", default=None)      # 요청을 처리하는 동안 누구의 호출인지 (api.py가 정한다)
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -104,6 +106,17 @@ def reserve_suggest(day: str | None = None) -> bool:
     if raw and not raw.isdecimal():
         raise ValueError(f"SUGGEST_DAILY_LIMIT는 0 이상의 정수여야 합니다: {raw!r}")
     return reserve(int(raw) if raw else DEFAULT_SUGGEST_LIMIT, "suggest " + (day or today()))[0]      # 같은 표에 이름을 붙여 둔다
+
+
+def reserve_understand(day: str | None = None) -> bool:
+    """말뜻을 읽는 호출 한 번을 답변 호출과 따로 센다. UNDERSTAND_DAILY_LIMIT: 비우면 500, 0이면 쓰지 않는다 (낱말 규칙으로 답한다)."""
+    raw = (os.environ.get("UNDERSTAND_DAILY_LIMIT") or "").strip()
+    if raw and not raw.isdecimal():
+        raise ValueError(f"UNDERSTAND_DAILY_LIMIT는 0 이상의 정수여야 합니다: {raw!r}")
+    key, uid = "understand " + (day or today()), current_user.get()
+    if uid is not None and not reserve(UNDERSTAND_USER_LIMIT, f"{key} u{uid}")[0]:
+        return False
+    return reserve(int(raw) if raw else DEFAULT_UNDERSTAND_LIMIT, key)[0]
 
 
 def used(day: str | None = None) -> int:

@@ -25,6 +25,8 @@ x-app-env: &app-env
   WEB_SEARCH_DAILY_LIMIT: ${WEB_SEARCH_DAILY_LIMIT:-}   # 하루 검색 횟수. 비우면 25, 0이면 없음
   WEB_SEARCH_USER_LIMIT: ${WEB_SEARCH_USER_LIMIT:-}     # 계정 모드의 사용자별 하루 검색 횟수. 비우면 10, 0이면 없음
   ANSWER_CACHE: ${ANSWER_CACHE:-1}               # 같은 뜻의 질문에 그날 만든 답을 다시 보여 준다 (서버 메모리). 0이면 끔
+  UNDERSTAND: ${UNDERSTAND:-local}               # 말뜻을 모델이 읽는다: local(Qwen4 먼저, 안 되면 API) · api · 0(끔, 낱말 규칙만). FINLIFE_API_KEY가 있어야 켜진다
+  UNDERSTAND_DAILY_LIMIT: ${UNDERSTAND_DAILY_LIMIT:-}   # 말뜻을 읽는 하루 횟수. 비우면 500, 0이면 읽지 않는다
   SUGGEST_DAILY_LIMIT: ${SUGGEST_DAILY_LIMIT:-}         # 추천 질문을 AI로 만드는 하루 횟수. 비우면 100, 0이면 정해 둔 질문만
   LOCAL_MODEL_URL: ${LOCAL_MODEL_URL:-}         # Modal의 Qwen4를 먼저 쓴다. 비우면 끔 (docs/DEPLOY.md 'Modal 모델 연결')
   LOCAL_MODEL_KEY: ${LOCAL_MODEL_KEY:-}

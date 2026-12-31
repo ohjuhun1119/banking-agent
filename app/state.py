@@ -9,6 +9,7 @@
     llm          이번 질문의 모델 호출별 성능 지표 (app/llm_metrics.py)
     stop_reason  None | "tool_limit" (호출 횟수 초과) | "model_error" (모델 호출 실패)
     error        모델 호출 실패 사유
+    scope        말뜻을 읽은 모델의 판단 (app/understand.py): "ok" 은행 일, "handoff" 상담 요청, "off" 관계없는 말, None이면 낱말 규칙으로 본다
     gate         여러 질문 중 하나일 때: 메시지를 받기 전 대화의 (되물었는가, 예금 대화 중인가). 앞 질문의 답이 뒤 질문의 범위 관문을 열지 않게 한다
     today        오늘 날짜 (시스템 프롬프트에 넣는다. 비우면 실제 오늘)
   세션 동안 유지 (체크포인터가 저장)
@@ -44,6 +45,7 @@ class AgentState(TypedDict, total=False):
     rejected_replies: list[dict]
     llm: list[dict]
     gate: tuple[bool, bool] | None
+    scope: str | None
     rate: dict
 
 

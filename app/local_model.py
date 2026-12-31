@@ -23,6 +23,7 @@ NAME = "qwen4-35b-a3b"
 NOTE = """답은 한글로만 쓰고 한자나 다른 나라 글자를 섞지 않는다.
 되물을 때 날짜나 금액의 예시를 들지 않는다. '예: 2026년 1월 1일'처럼 쓰지 말고 필요한 항목 이름만 적는다.
 도구 결과에 없는 세율, 퍼센트, 기간, 날짜는 쓰지 않는다. 분수를 퍼센트로 바꾸지 않는다."""
+_rests: dict[str, dict] = {}     # 서버 주소별로 언제까지 쉬는지
 _api_only: ContextVar = ContextVar("api_only", default=False)
 REST = 30.0                   # 초
 SLOW, SLOW_REST = 60.0, 300.0 # 답은 했지만 이보다 오래 걸리면 서버가 힘든 상태로 보고 더 오래 쉰다
@@ -51,7 +52,15 @@ class LocalFirst:
     def __init__(self, local, api, is_up):
         self.local, self.api, self.is_up = local, api, is_up
         self.busy = threading.Lock()            # 모델 서버는 한 번에 하나만 처리한다. shortcut: 이 프로세스 안에서만 안다 (uvicorn 프로세스를 늘리면 따로 센다)
-        self.rest_until = 0.0
+        self.rest = {"until": 0.0}              # build()는 같은 서버를 쓰는 모델끼리 나눠 갖게 한다: 말뜻을 읽다가 꺼진 것을 알았으면 답할 때 또 확인하지 않는다
+
+    @property
+    def rest_until(self) -> float:
+        return self.rest["until"]
+
+    @rest_until.setter
+    def rest_until(self, at: float) -> None:
+        self.rest["until"] = at
 
     def invoke(self, messages):
         only = _api_only.get()
@@ -81,7 +90,7 @@ class LocalFirst:
         return self.api.invoke(messages)
 
 
-def build(specs, api, max_tokens: int):
+def build(specs, api, max_tokens: int, schema: dict | None = None):
     """LOCAL_MODEL_URL이 있으면 LocalFirst, 없으면 api 그대로."""
     if not url():
         return api
@@ -91,9 +100,10 @@ def build(specs, api, max_tokens: int):
     from langchain_openai import ChatOpenAI
     key = os.environ.get("LOCAL_MODEL_KEY") or "none"
     http = httpx.Client(trust_env=False)
-    timeout = httpx.Timeout(READ_TIMEOUT, connect=CHECK_TIMEOUT)
+    timeout = httpx.Timeout(READ_TIMEOUT if not schema else 8.0, connect=CHECK_TIMEOUT)
     chat = ChatOpenAI(base_url=url(), api_key=key, model=NAME, temperature=0, max_tokens=max_tokens, timeout=timeout, max_retries=0, reasoning_effort="none",
-                      streaming=True, stream_usage=True, http_client=http, callbacks=[llm_metrics.TokenListener()]).bind_tools(specs)
+                      streaming=True, stream_usage=True, http_client=http, callbacks=[llm_metrics.TokenListener()])
+    chat = chat.bind_tools(specs) if specs else chat.bind(response_format={"type": "json_schema", "json_schema": {"name": "out", "schema": schema}}) if schema else chat      # vLLM이 정해 둔 모양의 JSON만 쓰게 한다
 
     def is_up() -> bool:
         res = http.get(url().removesuffix("/v1") + "/health", headers={"Authorization": f"Bearer {key}"}, timeout=CHECK_TIMEOUT)
@@ -105,4 +115,6 @@ def build(specs, api, max_tokens: int):
             return [SystemMessage(content=f"{messages[0].content}\n{NOTE}"), *messages[1:]]
         return messages
 
-    return RunnableLambda(LocalFirst(RunnableLambda(with_note) | chat, api, is_up).invoke)
+    first = LocalFirst(RunnableLambda(with_note) | chat if specs else chat, api, is_up)
+    first.rest = _rests.setdefault(url(), first.rest)
+    return RunnableLambda(first.invoke)
