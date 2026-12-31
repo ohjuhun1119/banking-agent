@@ -54,7 +54,7 @@ def test_the_script_never_inserts_server_text_as_html():
 
 def test_the_script_uses_the_existing_endpoints_and_the_session_is_per_tab():
     js = JS.read_text(encoding="utf-8")
-    for needle in ('"/chat"', '"/api/calc"', "sessionStorage", "DELETE", "/login"):
+    for needle in ('"/chat"', '"/api/calc"', "newSession", "DELETE", "/login"):
         assert needle in js, needle
 
 
@@ -257,3 +257,8 @@ def test_the_handoff_form_privacy_note_uses_the_same_wording_as_the_chat_notice(
     text = panel(PAGE.read_text(encoding="utf-8"), "panel-handoff")
     assert "질문은 서비스 개선을 위해 30일간 저장돼요. 이름, 연락처, 계좌번호 같은 개인정보는 입력하지 마세요." in text
     assert "적지 마세요" not in text
+
+
+def test_a_reload_starts_a_new_conversation():
+    """새로고침하면 화면의 대화가 사라진다. 대화 번호를 브라우저에 남기면 보이지 않는 앞 대화의 은행으로 답한다 (2026-12-31)."""
+    assert "sessionStorage" not in JS.read_text(encoding="utf-8")

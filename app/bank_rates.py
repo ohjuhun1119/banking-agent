@@ -17,7 +17,7 @@ from datetime import date
 
 from app import bank_calc, progress
 from app.evidence import calc_intent
-from app.scope import STRONG_OVERRIDE
+from app.scope import GREETING, STRONG_OVERRIDE
 
 URL = "https://finlife.fss.or.kr/finlifeapi/{service}.json"
 KINDS = {"deposit": ("정기예금", "depositProductsSearch"), "savings": ("적금", "savingProductsSearch")}
@@ -39,7 +39,7 @@ _RATE = re.compile(r"금리|이율|이자율|이자[^.?!]{0,6}(?:많이|높)|높
 _NOT_RATE = re.compile(r"해지|해약|깨[면서]|깰|중도|인출|만기[^.?!]{0,8}(?:지나|지난|이후|후|넘)|기본금리|약정|차등|기준금리|환율|대출|담보|전세|신용|카드|청약|연금|펀드|세금|소득세|세율|세후|과세|원천징수"
                        r"|넣었(?!을\s?때)|넣어\s?[둔뒀]|가입했|가입한|뜻|왜|재예치|연장|바뀌|바꾸(?!고)|변경|게시|공지|통지|고지|언제|휴일|주말|다음\s?날")
 _ASKS_MEANING = re.compile(r"무엇|뭐예요|뭔가요|적용")      # 은행도 상품 종류도 없으면 뜻이나 규칙을 묻는 질문이다
-_COMPARE = re.compile(r"비교|은행별|여러\s?은행|모든\s?은행|은행\s?(?:전체|전부|모두)|다른\s?은행|제일\s?(?=높|낮|많|좋|큰|이자)|가장|(?:높은|좋은|많이\s?주는)\s?(?:곳|은행|순|데)|어디|순위")
+_COMPARE = re.compile(r"비교|은행별|여러\s?은행|모든\s?은행|은행\s?(?:전체|전부|모두)|(?:다른|딴)\s?(?:은행|데|곳)|제일\s?(?=높|낮|많|좋|큰|이자)|가장|(?:높은|좋은|많이\s?주는)\s?(?:곳|은행|순|데)|어디|순위")
 _ANY_BANK = re.compile(r"아무|상관\s?없|전체|전부|모두|다\s?(?:보여|알려)|모르|몰라")
 _TERMS_TOPIC = re.compile(r"해지|해약|깨|이자|약관|계산|일부|재예치|만기")
 _TRANSFER = re.compile(r"(?:계좌|통장|은행|뱅크)(?:으로|로)[^.?!]{0,8}(?:이체|송금|받|옮|보내)|계좌로|통장으로")       # '신한은행 계좌로 받을 수 있나요?'는 받는 방법
@@ -51,6 +51,11 @@ _BROWSE = re.compile(r"\d[\d,]*\s?(?:천|백)?만\s?원|넣고|들고|들까|들
 _NOT_SAVINGS_RATE = re.compile(r"방법|대상|자격|서류|한도|보호|자동이체|차이|어떻게|납입|미납|상담원|직원|사람")
 ASK = "어느 은행의 {kind} 금리를 찾으세요? 은행 이름을 알려 주세요. 여러 은행을 보려면 '비교해줘'라고 답해 주세요."
 _ASK_MARK = "어느 은행의"
+# '적금 금리 알려줘'처럼 다 갖춘 새 질문은 앞에서 말한 은행을 이어 쓰지 않고 묻는다. '적금은요?' · '적금도 알려줘' · '그 은행 적금 알려줘'는 이어 묻는 말이다
+_NEW_ASK = re.compile(r"^(?!.*(?:그럼|그러면|거기|여기|그\s?은행|이\s?은행|같은|(?:예금|적금)(?:\s?(?:금리|이율|상품))?(?:도|은|는)(?![가-힣]))).*(?:알려|보여|찾아|추천|소개|궁금|뭐|있어|있나|얼마|(?:예금|적금)(?:\s?(?:금리|이율))?\s*$)", re.S)
+UNREAD = "은행 이름을 알아듣지 못했어요. "
+# 은행을 물었는데 돌아온 한 낱말이 은행도 다른 질문도 아니면 오타로 보고 다시 묻는다 ('구김ㄴ')
+_OTHER_WORD = re.compile(r"[?？!]|예금|적금|이자|금리|해지|해약|약관|만기|세금|수수료|한도|보호|대출|카드|상담|직원|비밀|압류|상속|통장|도장|취소|그만|됐|필요\s?없|괜찮|추천|메뉴|날씨|주식|코인")
 ASK_CALC = "어느 은행 예금인가요? 은행 이름을 알려 주시면 중도해지 이자를 계산해 드릴게요."
 NOTE_MARK = "금리를 안내함)"
 SOURCE = ("출처: 금융상품통합비교공시시스템(금융감독원) 금융회사 상품정보, finlife.fss.or.kr{month}. 세전 연 이자율이고, "
@@ -73,6 +78,24 @@ def find_banks(text: str, short: bool = False) -> list[str]:
     """short: 되물은 뒤의 '하나요' · '국민'. 다른 말이 섞였으면 쓰지 않는다 ('하나만 알려줘' · '우리 아이 적금')."""
     short = short and _only_slots(text) and not re.search(r"하나만|하나씩", text)
     return [name for name, (full, brief) in BANKS.items() if full.search(text) or (short and brief and brief.search(_COMPARE.sub(" ", text)))]
+
+
+_WITHOUT = (r"\s?(?:은행|뱅크)?(?:이|가|은|는|거|것|꺼)?\s?((?:정기\s?)?(?:예금|적금))?\s?(?:금리)?(?:은|는|이|가)?\s?"
+            r"(?:말고도?|빼고|아니고|아니라|제외(?:하고|한|하면)?|대신)(?:\s?(?:요|는요?|은요?)(?![가-힣]))?")
+
+
+def _drop_banks(text: str, short: bool) -> tuple[list[str], str]:
+    """'하나은행이랑 신한 말고 …': 빼 달라는 은행과 그 말을 지운 글. '하나은행 예금 말고 적금은?'은 은행이 아니라 상품을 바꾸는 말이다. short: 짧은 이름('하나 말고')도 읽는다."""
+    for full, brief in BANKS.values():
+        m = re.search(f"(?:{full.pattern}{'|' + brief.pattern if short and brief else ''}){_WITHOUT}", text, re.I)
+        if not m or (m[1] and find_kinds(text[:m.start()] + text[m.end():])):
+            continue
+        head = text[:m.start()]
+        listed = re.search(r"(?:\S*?(?:은행|뱅크|신한|농협|수협)\s?(?:이랑|랑|하고|과|와|,|·)\s?)+$", head)      # 함께 빼 달라고 늘어놓은 은행
+        cut = listed.start() if listed else m.start()
+        named = text[cut:m.end()]
+        return [n for n, (f, b) in BANKS.items() if f.search(named) or (short and b and b.search(named))], (text[:cut] + " " + text[m.end():]).strip()
+    return [], text
 
 
 def find_term(text: str) -> int | None:
@@ -106,12 +129,19 @@ def find_kinds(text: str) -> list[str]:
     return [k for k, pattern in (("deposit", r"예금(?!자)"), ("savings", r"적금")) if re.search(pattern, text)]
 
 
+def _typo(text: str) -> bool:
+    return bool(re.fullmatch(r"\S{1,8}", text.strip())) and not _OTHER_WORD.search(text) and not GREETING.search(text)
+
+
 def plan(text: str, last_reply: str, memory: dict | None, today: date | None = None) -> dict | None:
     """이 질문에 금리 안내가 답할 것인가. 아니면 None. {"say": 문장}, {"calc": 다른 은행의 중도해지 이자 계산}, {"resume": 하나은행이라는 답을 붙인 앞의 이자 질문} 또는 {"banks", "kinds", "term", "compare", "ask"}.
     last_reply: 직전 답. memory: 앞에서 말한 은행 · 종류 · 기간."""
     if not enabled() or STRONG_OVERRIDE.search(text):
         return None
     memory = memory or {}
+    said, (dropped, text) = text, _drop_banks(text, NOTE_MARK in last_reply or _ASK_MARK in last_reply or ASK_CALC in last_reply)
+    if dropped and ASK_CALC in last_reply and memory.get("pending") and not re.search(r"\w", text):      # 어느 은행 예금인지 물었는데 '하나은행 말고'라고만 했다
+        return {"say": ASK_CALC, "pending": memory["pending"]}
     if ASK_CALC in last_reply and memory.get("pending") and (_only_slots(text) or not re.search(r"[?？]|알려", text)) \
             and not (_RATE.search(text) and not re.search(r"기본금리|\d\s?%", text)):
         named = find_banks(text, short=True)
@@ -123,12 +153,16 @@ def plan(text: str, last_reply: str, memory: dict | None, today: date | None = N
             return {"say": ASK_CALC, "pending": memory["pending"]}
     if bank_calc.continues(text, last_reply, memory, today or date.today()) and find_banks(text, short=True) in ([], [memory["calc"]["bank"]]):
         return {"calc": memory["calc"]["bank"], "texts": [text]}
-    asked = _ASK_MARK in last_reply
-    whole, tail = text, re.split(r"말고|대신", text)[-1]
-    if re.search(r"\w", tail):                                # '예금 말고 점심 추천해줘'는 뒤쪽이 묻는 말이다
+    if ASK_CALC in last_reply and memory.get("pending") and _typo(said) and not find_banks(text, short=True) and not _only_slots(text):
+        return {"say": UNREAD + ASK_CALC, "pending": memory["pending"], "unread": True}
+    # 은행을 묻고 답을 못 받은 채 다른 말이 끼었어도 '국민'이라고만 하면 그 물음의 답이다
+    waiting = bool(memory.get("kinds")) and not (memory.get("banks") or memory.get("compare")) and _only_slots(text) and bool(find_banks(text, short=True))
+    asked = _ASK_MARK in last_reply or waiting
+    whole, tail = said, re.split(r"말고|대신", text)[-1]
+    if not dropped and re.search(r"\w", tail):                                # '예금 말고 점심 추천해줘'는 뒤쪽이 묻는 말이다
         text = tail
-    banks, kinds, term = find_banks(text, short=asked), find_kinds(text), find_term(text)
-    compare = bool(_COMPARE.search(text) or (asked and _ANY_BANK.search(text)))
+    banks, kinds, term = find_banks(text, short=asked), find_kinds(text) or (find_kinds(said) if dropped else []), find_term(text)
+    compare = bool(_COMPARE.search(text) or (asked and _ANY_BANK.search(text)) or (dropped and not banks))      # '하나은행 말고'는 나머지 은행을 비교해 보여 준다
     if _OTHER_FIRMS.search(text) and (_RATE.search(text) or asked):
         return {"say": OTHER_FIRM}
     # 새 금리 질문이거나, 되물음에 대한 답 · 금리 안내 뒤의 짧은 이어 묻기('국민은행은요?' · '6개월은?')
@@ -139,15 +173,22 @@ def plan(text: str, last_reply: str, memory: dict | None, today: date | None = N
         fresh = False
     follow = _only_slots(text) and ((asked and (banks or compare or kinds or term)) or (NOTE_MARK in last_reply and (banks or kinds or term or compare or "우대" in text or "조건" in text) and not (fresh and banks and kinds)))
     if not (fresh or follow):
-        return _not_ready(whole, find_banks(whole), memory)
-    if follow or not (banks or compare):                      # 앞에서 말한 은행은 이어 쓴다. 새로 말한 값이 먼저다
+        if _ASK_MARK in last_reply and memory.get("kinds") and _typo(said) and not banks:
+            return {"banks": [], "kinds": memory["kinds"], "term": memory.get("term"), "compare": False, "ask": True, "unread": True}
+        return _not_ready(whole, banks if dropped else find_banks(whole), memory)
+    # 앞에서 말한 은행은 이어 쓴다. 새로 말한 값이 먼저다. 하나은행 예금 얘기를 하다가 적금을 물으면 이어 쓰지 않고 은행을 묻는다
+    new = bool(kinds) and not (banks or compare or asked) and bool(_NEW_ASK.search(text))
+    if new:
+        return {"banks": [], "kinds": kinds, "term": term, "compare": False, "ask": True}
+    if follow or (not (banks or compare) and not ("savings" in kinds and "savings" not in (memory.get("kinds") or []))):
         banks = banks or ([] if compare else memory.get("banks") or [])
         compare = compare or (not banks and bool(memory.get("compare")))
+    without = [] if banks or not compare else dropped or (memory.get("without") or [] if follow and not _COMPARE.search(text) else [])
     if follow:
         kinds, term = kinds or memory.get("kinds") or [], term or memory.get("term")
     elif asked:                                               # 한 메시지에서 예금과 적금 금리를 나눠 물어 되묻기가 이어진 경우
         kinds = sorted({*kinds, *(memory.get("kinds") or [])})
-    return {"banks": banks, "kinds": kinds, "term": term, "compare": compare, "ask": not (banks or compare)}
+    return {"banks": banks, "kinds": kinds, "term": term, "compare": compare, "ask": not (banks or compare), **({"without": without} if without else {})}
 
 
 def _not_ready(text: str, banks: list[str], memory: dict) -> dict | None:
@@ -231,16 +272,16 @@ def _one_bank(bank: str, products: list[dict], label: str, term: int | None, con
     return out + ([f"- 그 밖에 {len(rows) - MAX_ROWS}개 상품이 더 있어요."] if len(rows) > MAX_ROWS else [])
 
 
-def _comparison(products: list[dict], label: str, term: int, banks: list[str]) -> list[str]:
+def _comparison(products: list[dict], label: str, term: int, banks: list[str], without: list[str]) -> list[str]:
     best: dict = {}
     for p in products:
-        if banks and not any(BANKS[b][0].search(p["kor_co_nm"]) for b in banks):
+        if banks and not any(BANKS[b][0].search(p["kor_co_nm"]) for b in banks) or any(BANKS[b][0].search(p["kor_co_nm"]) for b in without):
             continue
         for o in p["options"]:
             if o["months"] == term and (p["fin_co_no"] not in best or _top(o) > _top(best[p["fin_co_no"]][1])):
                 best[p["fin_co_no"]] = (p, o)
     rows = sorted(best.values(), key=lambda r: -_top(r[1]))
-    out = [f"**은행별 {label} 비교 ({term}개월, 은행마다 최고 금리가 가장 높은 상품 하나)**"]
+    out = [f"**{' · '.join(without) + ' 말고 다른 ' if without else ''}은행별 {label} 비교 ({term}개월, 은행마다 최고 금리가 가장 높은 상품 하나)**"]
     names = {name: pattern for name, (pattern, _) in BANKS.items()}
     for p, o in rows[:MAX_ROWS]:
         bank = next((n for n, pattern in names.items() if pattern.search(p["kor_co_nm"])), p["kor_co_nm"])
@@ -260,7 +301,7 @@ def answer(text: str, wanted: dict) -> dict:
     kinds = wanted["kinds"] or list(KINDS)
     label = " · ".join(KINDS[k][0] for k in kinds)
     if wanted["ask"]:
-        ask = ASK.format(kind=label)
+        ask = (UNREAD if wanted.get("unread") else "") + ASK.format(kind=label)
         return {"answer": ask, "saved": ask, "status": "missing_bank"}
     progress.report("bank_rates")
     many = wanted["compare"] or len(wanted["banks"]) > 1
@@ -269,7 +310,7 @@ def answer(text: str, wanted: dict) -> dict:
         for kind in kinds:
             products = fetch(kind)
             month = max([month, *(str(p.get("dcls_month") or "") for p in products)])
-            lines = (_comparison(products, KINDS[kind][0], wanted["term"] or COMPARE_TERM, wanted["banks"]) if many
+            lines = (_comparison(products, KINDS[kind][0], wanted["term"] or COMPARE_TERM, wanted["banks"], wanted.get("without") or []) if many
                      else _one_bank(wanted["banks"][0], products, KINDS[kind][0], wanted["term"], "우대" in text or "조건" in text))
             blocks.append("\n".join(lines))
     except Exception:                                         # 연결 실패 · 키 오류 · 형식 변경. 예외 글에는 키가 든 주소가 있을 수 있어 남기지 않는다
