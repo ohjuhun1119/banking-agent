@@ -115,6 +115,17 @@ def test_the_refusal_says_what_is_available(key, said):
     assert out.count(said) == 2
 
 
+@pytest.mark.parametrize("text", ["정기예금이나 적금 같은 거치식·적립식 예금을 만들 때도 비밀번호를 꼭 등록해야 하나요?", "적금 통장 잃어버렸어요", "적금 도장 바꿀 수 있어요?", "적금 양도할 수 있어요?", "적금 상속은 누가 받아요?",
+                                  "적금 증명서 발급해 주세요", "적금 미성년자도 만들 수 있어요?", "적금 외국인도 돼요?", "적금 몇 개까지 만들 수 있어요?", "적금 앱에서 만들 수 있어요?", "적금 비번이 잠겼어요", "토스뱅크 적금 우대금리 조건이랑 비과세종합저축 가입 가능 여부 알려주세요", "적금 가입 절차 알려줘", "적금 납입액 줄일 수 있어요?", "앱에서 적금이 안 떠요"])
+def test_paperwork_questions_about_savings_are_not_rate_questions(api, text):
+    assert wants(text, memory={"banks": [br.HANA]}) is None
+
+
+@pytest.mark.parametrize("text", ["미성년자 적금 추천해줘", "비대면 적금 알려줘", "외국인 적금 금리 알려줘", "비과세 적금 금리 알려줘", "카드 실적 없는 적금 금리 알려줘", "기본금리 제일 높은 적금", "주부가 들 만한 적금 있나요?", "모든 적금 보여줘"])
+def test_looking_for_a_savings_product_is_still_a_rate_question(api, text):
+    assert "say" not in wants(text)
+
+
 # ---------- 되묻고 기억하기 ----------
 def test_the_bank_is_asked_and_everything_said_is_remembered(api):
     a, m = agent()
@@ -261,6 +272,57 @@ def test_a_mistyped_bank_for_a_calculation_is_asked_again(api):
 @pytest.mark.parametrize("text", ["고마워요", "취소", "세금", "예금자보호", "점심 메뉴 추천해줘", "됐어요"])
 def test_other_replies_are_not_taken_for_a_mistyped_bank(api, text):
     assert wants(text, br.ASK, {"kinds": ["savings"], "banks": []}) is None
+
+
+# ---------- 금리를 본 뒤 은행만 짧게 말할 때 ----------
+@pytest.mark.parametrize("last", [br.NOTE_MARK, "죄송해요, 그 질문은 도와드릴 수 없어요."])
+@pytest.mark.parametrize("text, banks, without", [
+    ("말고", [], [br.HANA]), ("거기 말고", [], [br.HANA]), ("그 은행 말고 다른 은행", [], [br.HANA]), ("하나 말고", [], [br.HANA]), ("하나은행말고", [], [br.HANA]), ("말고 국민", ["KB국민은행"], None), ("국민", ["KB국민은행"], None),
+    ("국민은?", ["KB국민은행"], None), ("국민은요?", ["KB국민은행"], None), ("그럼 카카오는?", ["카카오뱅크"], None), ("우리는?", ["우리은행"], None), ("토스 보여줘", ["토스뱅크"], None), ("신한은?", ["신한은행"], None), ("국민은행은?", ["KB국민은행"], None)])
+def test_a_short_bank_name_goes_on_with_the_rates(api, last, text, banks, without):
+    got = wants(text, last, SAW)
+    assert (got["banks"], got["kinds"], got["ask"], got["compare"], got.get("without")) == (banks, ["savings"], False, not banks, without)
+
+
+@pytest.mark.parametrize("text", ["말고 점심 추천해줘", "우리 아이는?", "6개월 전에 가입했는데 해지돼요?", "국민연금은?", "하나만 알려줘", "토스 주식 알려줘", "세금은?"])
+def test_other_short_words_are_not_banks(api, text):
+    assert wants(text, "죄송해요, 그 질문은 도와드릴 수 없어요.", SAW) is None
+
+
+@pytest.mark.parametrize("text", ["국민", "국민은?", "말고", "하나"])
+def test_short_bank_names_need_a_rate_conversation(api, text):
+    assert wants(text, "일부해지는 2회까지 돼요.", {"banks": [br.HANA]}) is None
+
+
+@pytest.mark.parametrize("text", ["다른 거 보여줘", "딴거", "또 없어?", "더 보여줘", "전체", "전부 보여줘", "전체 다 비교해줘", "제일 높은 거", "어디가 제일 높아?", "말고 다른거"])
+def test_asking_for_more_after_one_bank_compares_banks(api, text):
+    got = wants(text, br.NOTE_MARK, SAW)
+    assert (got["banks"], got["compare"], got["kinds"]) == ([], True, ["savings"])
+
+
+@pytest.mark.parametrize("text", ["국민꺼 보여줘", "아니 국민", "국민 거는?"])
+def test_more_ways_to_name_a_bank(api, text):
+    assert wants(text, br.NOTE_MARK, SAW)["banks"] == ["KB국민은행"]
+
+
+def test_a_savings_bank_after_the_rates_is_said_to_be_unavailable(api):
+    assert wants("저축은행은?", br.NOTE_MARK, SAW) == {"say": br.OTHER_FIRM}
+
+
+def test_banks_left_out_one_after_another_add_up(api):
+    got = wants("국민도 빼고", br.NOTE_MARK, {"banks": [], "kinds": ["savings"], "compare": True, "without": [br.HANA]})
+    assert got["without"] == [br.HANA, "KB국민은행"] and got["compare"]
+
+
+def test_the_conversation_on_the_screenshot(api):
+    a, m = agent()
+    a.ask("예금 금리 알려줘", "s")
+    a.ask("신한", "s")
+    first = a.ask("말고", "s")["answer"]
+    assert "신한은행 말고 다른" in first and "가예금" not in first
+    for text in ("말고 국민", "국민", "국민은?"):
+        assert "**KB국민은행 정기예금**" in a.ask(text, "s")["answer"]
+    assert m.prompts == []
 
 
 # ---------- 다른 은행의 해지 이자 ----------
