@@ -29,6 +29,9 @@ class Server:
                 self.wfile.write(body)
 
             def do_GET(self):
+                if outer.mode in ("vllm", "asleep"):                       # Modal: 키가 없으면 깨어나지도 않는다
+                    ok = self.headers.get("Authorization") == "Bearer k"
+                    return self.reply((200 if outer.mode == "vllm" else 503) if ok else 401, b"")
                 self.reply(200, json.dumps({"status": "ok", "loaded": outer.mode != "loading"}).encode())
 
             def do_POST(self):
@@ -69,7 +72,7 @@ def servers(monkeypatch, tmp_path):
     for k, v in {"LLM_PROVIDER": "openai", "LLM_ALLOW_EXTERNAL": "1", "OPENAI_API_KEY": "x", "LLM_MODEL": "api-model", "OPENAI_BASE_URL": api.url,
                  "LOCAL_MODEL_URL": mac.url, "LOCAL_MODEL_KEY": "k"}.items():
         monkeypatch.setenv(k, v)
-    for k in ("LLM_STREAMING", "OPENAI_API_BASE", "LOCAL_MODEL_PROXY", "LLM_DAILY_CALL_LIMIT", "USER_DAILY_CALL_LIMIT"):
+    for k in ("LLM_STREAMING", "OPENAI_API_BASE", "LLM_DAILY_CALL_LIMIT", "USER_DAILY_CALL_LIMIT"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(usage, "DB_PATH", tmp_path / "usage.sqlite3")
     yield mac, api
@@ -95,7 +98,13 @@ def test_without_the_address_only_the_api_is_used(servers, monkeypatch):
     assert ask(tc.get_model())[1]["model"] == "api-model" and mac.calls == 0 and usage.used() == 1
 
 
-@pytest.mark.parametrize("mode", ["loading", "wrong_key", "cut", "off"])
+def test_a_vllm_server_says_it_is_ready_with_an_empty_reply(servers):
+    mac, api = servers
+    mac.mode = "vllm"
+    assert ask(tc.get_model())[1]["model"] == "mac-model" and (mac.calls, api.calls) == (1, 0)
+
+
+@pytest.mark.parametrize("mode", ["loading", "wrong_key", "cut", "off", "asleep"])
 def test_when_the_mac_fails_the_api_answers_and_the_mac_rests(servers, mode, monkeypatch):
     mac, api = servers
     mac.mode = mode

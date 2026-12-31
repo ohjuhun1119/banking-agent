@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mac에서 Qwen4 모델 서버를 켠다. 주소는 127.0.0.1에만 열고 접속 키를 건다 (바깥 연결은 Tailscale이 맡는다). 보통은 install.sh가 등록한 launchd가 부른다.
+# Mac에서 Qwen4 모델 서버를 켠다. 주소는 127.0.0.1에만 열고 접속 키를 건다 (이 Mac에서 시험할 때만 쓴다. 운영은 scripts/modal_model). 보통은 install.sh가 등록한 launchd가 부른다.
 set -euo pipefail
 BENCH="${QWEN4_HOME:-$HOME/LLM-Projects/qwen4-bench}"
 KEY_FILE="$HOME/.config/banking-mac-model/key"
