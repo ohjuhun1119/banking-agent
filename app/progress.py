@@ -15,6 +15,7 @@ STEPS = {                                                     # 작업: (하는 
     "web_read": ("자료를 확인하는 중입니다", "자료를 확인했습니다"),
     "write": ("답변을 정리하는 중입니다", "답변을 확인했습니다"),
     "switch": ("다른 모델로 답변을 다시 쓰는 중입니다", "다른 모델로 다시 썼습니다"),
+    "correct": ("자료와 다른 곳이 있어 다시 쓰는 중입니다", "답변을 다시 썼습니다"),
     "rewrite": ("답변을 고쳐 쓰는 중입니다", "답변을 고쳐 썼습니다"),
 }
 listener: ContextVar = ContextVar("progress_listener", default=None)      # fn(이벤트 이름, 데이터)
@@ -26,6 +27,13 @@ def report(step: str) -> None:
     if fn is not None and step in STEPS:
         doing, done = STEPS[step]
         fn("status", {"text": doing, "done": done})
+
+
+def check(text: str) -> None:
+    """점검까지 끝난 답 전체를 보여 주고, 자료와 대조하고 있다고 알린다. 화면은 이 글을 지우지 않는다."""
+    fn = listener.get()
+    if fn is not None:
+        fn("draft", {"text": text, "note": "자료와 대조하고 있어요"})
 
 
 def finish_part(text: str) -> None:
@@ -41,9 +49,11 @@ def titled(fn, heading: str):
 
     def send(name, data):
         nonlocal shown
+        if name == "draft":
+            data = {**data, "text": heading + data["text"]}
         if name == "delta" and not shown:
             data = {"text": heading + data["text"]}
-        shown = name == "delta"
+        shown = name in ("delta", "draft")
         fn(name, data)
     return send
 

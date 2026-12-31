@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sys
 import threading
@@ -42,7 +43,7 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from app import answer_cache, bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc, web_answer  # noqa: E402
+from app import answer_cache, answer_judge, bank_calc, bank_rates, local_model, progress, questions, tool_calling as tc, web_answer  # noqa: E402
 from app.answer_check import (asks_how_to_handoff, claims_handoff_done, claims_tax_free, claims_termination_fee, drop_tax_rates, replace_fee_claims, without_fee_sentences, foreign_script, handoff_question, handoff_request, is_affirmative, not_found_claim,  # noqa: E402
                               leaks_system_prompt, promises_after_tax, strip_internal_notes, tool_syntax, unsupported_phone_numbers, ungrounded_terms, ungrounded_values)
 from app.evidence import LOOKUP_QUERY, build_evidence, calc_intent, format_evidence  # noqa: E402
@@ -322,7 +323,8 @@ def _answer_off_topic(text: str, state: dict) -> bool:
     last = next((m for m in reversed(msgs) if isinstance(m, HumanMessage)), None)
     if last is None or text in (OUT_OF_SCOPE_TEXT, OFF_TOPIC_TEXT):
         return False
-    return reply_off_topic(str(last.content), text, *_gate(state))
+    found = " ".join(str(x.get("text") or "") for name, r in _turn_tool_results(state) if name == "search_terms" for x in r.get("results") or [])
+    return reply_off_topic(str(last.content), text, *_gate(state), found)
 
 
 def check_reply(ai, state: dict) -> tuple[str | None, str]:
@@ -512,7 +514,7 @@ def forced_tool(ai, state: dict) -> str | None:
     if getattr(ai, "tool_calls", None) or any(isinstance(m, ToolMessage) for m in msgs[_turn_start(msgs):]):
         return None
     question = str(msgs[_turn_start(msgs)].content) if msgs else ""
-    if not (DOMAIN_WORDS.search(question) or not_found_claim(str(ai.content))):
+    if not (DOMAIN_WORDS.search(question) or KEY_TERMS.search(question) or not_found_claim(str(ai.content))):
         return None
     return "calc" if calc_intent(question) else "search"
 
@@ -549,6 +551,8 @@ def forced_lookup_message(state: dict) -> AIMessage | None:
     return AIMessage(content="", tool_calls=calls, additional_kwargs={"forced_lookup": True})
 
 
+# 답을 가르는 조항이 따로 있는 낱말. 그 조항이 검색 결과에서 빠지면 다른 조항만 보고 틀린 답을 한다
+KEY_TERMS = re.compile(r"(?:잔액\s?증명서|압류|질권|(?<!상)담보|양도(?!\s?소득|세)|휴면|비과세|(?<![가-힣])법인|미성년|외국인|대리인|(?<![가-힣])상속|사망|분실|도난|위조|지급\s?정지|금융\s?사고|휴일|쿠폰|재예치|일부\s?해지|수표|어음|인감|(?<![가-힣])서명|비밀번호|바이오|위법|분쟁|실명|소멸\s?시효)")
 DRAFT_LAG = 80            # 쓰는 중인 글은 이만큼(글자) 늦게 보낸다: 지시문 노출은 60자가 모여야 알 수 있고, '999 만원' · '2023년 1월 1일'도 뒤를 봐야 틀린 줄 안다
 
 
@@ -584,6 +588,24 @@ def draft_writer(state: dict, scope_gate: bool = True):
     return write
 
 
+def _judged(ai, state: dict) -> str | None:
+    """약관을 찾아 쓴 최종 답을 API 모델이 약관과 대조한다. 어긋나면 그 이유, 대조하지 못했으면 'unchecked'. 찾은 약관이 없으면 대조할 것이 없다 (이자 금액은 코드가 계산하고 점검한다)."""
+    found = list(dict.fromkeys(str(x.get("text") or "") for name, r in _turn_tool_results(state) if name == "search_terms" for x in r.get("results") or []))
+    if getattr(ai, "tool_calls", None) or not found or forced_tool(ai, state) or tool_error_unreported(ai, state):
+        return None
+    found += [f"코드가 계산한 값 (맞는 값이므로 다시 계산하지 않는다): {json.dumps(r, ensure_ascii=False, default=str)}" for name, r in _turn_tool_results(state) if name != "search_terms"]
+    msgs = state["messages"]
+    start = _turn_start(msgs)
+    earlier = [str(m.content)[:300] for m in msgs[:start] if isinstance(m, HumanMessage)][-2:]      # '그건 만기 뒤에도 돼요?'의 '그것'
+    question = str(msgs[start].content) + (f"\n(앞에서 물은 것: {' / '.join(earlier)})" if earlier else "")
+    progress.check(str(ai.content))
+    try:
+        return answer_judge.problem(question, str(ai.content), "\n\n".join(found))
+    except Exception as e:
+        logging.getLogger(__name__).warning("답을 약관과 대조하지 못했다: %s", type(e).__name__)
+        return "unchecked"
+
+
 def make_agent_node(get_model, scope_gate: bool = True):
     def agent(state: dict) -> dict:
         calls, stripped, rejected, llm = 0, 0, [], list(state.get("llm") or [])
@@ -602,6 +624,25 @@ def make_agent_node(get_model, scope_gate: bool = True):
             llm.append(spent)
             ai, stripped = sanitize_reply(ai, state)          # 내부 메모를 읽어 준 문장은 먼저 잘라 낸다 (점검 · 재시도 전에)
             problem, detail = check_reply(ai, state)
+            if spent.get("local"):                            # 내가 띄운 모델의 답: 점검에 걸리거나 약관과 다르면 API 모델이 다시 쓴다
+                off = scope_gate and problem not in ("syntax", "language") and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state)
+                why = "off_topic" if off else problem or _judged(ai, state)
+                if why == "unchecked":                        # 대조할 모델이 답하지 않았다: 코드 점검은 통과했으므로 보여 주되 저장하지 않는다
+                    rejected.append({**_rejected_record(why, "", ai), "shown": True})
+                elif why:
+                    rejected.append({**_rejected_record("mismatch" if why not in (problem, "off_topic") else why, detail or why, ai), "by": "local"})
+                    progress.report("correct" if rejected[-1]["problem"] == "mismatch" else "switch")
+                    try:
+                        with local_model.api_only():
+                            (ai, spent), calls = measured_invoke(model, msgs, draft_writer(state, scope_gate)), 2
+                        llm.append(spent)
+                        ai, again = sanitize_reply(ai, state)
+                        stripped += again
+                        problem, detail = check_reply(ai, state)
+                    except Exception as e:                    # 하루 한도가 찼거나 API가 끊겼다: 걸린 답은 보여 주지 않고 정해 둔 문구로 답한다
+                        logging.getLogger(__name__).warning("API 모델이 다시 쓰지 못했다: %s", type(e).__name__)
+                        ai, problem = AIMessage(content=fallback_text(state, problem)), None
+                        rejected[-1].pop("by")                # 저장하지 않게 한다
             # 도구 호출을 글로 쓴 답("calc_interest {...}")은 예금 낱말이 없어도 딴소리가 아니다. 중국어로 새어 나간 답도 마찬가지다 (Q041): 아래에서 다시 시킨다
             if scope_gate and problem not in ("syntax", "language") and not getattr(ai, "tool_calls", None) and _answer_off_topic(str(ai.content), state):
                 # 답에 예금 안내 낱말이 하나도 없다: 입력 규칙을 우회한 딴소리는 다시 시키지 않고 바로 고정 문구로 (검색을 강제로 부르지도 않는다: 근거 카드가 붙으면 안 된다)
@@ -613,7 +654,8 @@ def make_agent_node(get_model, scope_gate: bool = True):
                 rejected.append(_rejected_record(problem, detail, ai))      # 버려질 답의 원래 글을 남긴다 (진단용: X014가 왜 점검에 걸렸는지 알 수 없었다)
                 note = RETRY_NOTES[problem].format(values=detail)
                 progress.report("rewrite")
-                (ai, spent), calls = measured_invoke(model, msgs + [SystemMessage(content=note)], draft_writer(state, scope_gate)), 2
+                with local_model.api_only():                  # 다시 쓴 답은 대조하지 않으므로 내 모델에 맡기지 않는다
+                    (ai, spent), calls = measured_invoke(model, msgs + [SystemMessage(content=note)], draft_writer(state, scope_gate)), calls + 1
                 llm.append(spent)
                 ai, again = sanitize_reply(ai, state)
                 stripped += again
@@ -736,6 +778,12 @@ def make_tools_node(search_fn, timeout):
                     run_args = {**args, "query": f"{args.get('query') or ''} 휴면예금".strip()}
                 progress.report(name)
                 result, retried = run_guarded(name, run_args, timeout, search_fn)
+                if name == "search_terms" and result.get("status") == "ok":
+                    text = " ".join(str(x.get("text")) for r in [result, *(r for n, r in _turn_tool_results(state) if n == name)] for x in r.get("results") or [])
+                    asked = [k for k in dict.fromkeys(re.sub(r"\s", "", k) for k in KEY_TERMS.findall(said[-1] if said else "")) if k not in text][:2]
+                    for word in asked:                        # 질문의 핵심 낱말이 찾은 조항 어디에도 없다 ('잔액증명서 받은 날 해지돼요?'에 해지 조항만 나왔다): 그 낱말이 든 조항을 하나 붙인다
+                        more = [x for x in run_guarded(name, {"query": word}, timeout, search_fn)[0].get("results") or [] if word in str(x.get("text"))][:1]
+                        result = {**result, "results": [*result["results"], *({**x, "rank": len(result["results"]) + 1} for x in more)]}
                 notes = []
                 if dropped:                                   # 값은 말하지 않는다: 모델이 지어낸 값을 따라 말하지 않게 칸 이름만 알린다
                     result = {**result, "dropped_args": [FIELD_LABELS.get(k, k) for k in dropped]}
@@ -868,7 +916,8 @@ class Agent:
             heading = f"**{i + 1}. {OUT_OF_SCOPE_WORDS.search(asked).group() if out_of_scope(asked) else questions.title(asked)}**\n"
             token = progress.listener.set(progress.titled(listener, heading)) if listener else None
             try:
-                res = self._ask_one(text, session_id, today, gate)
+                with local_model.api_only(or_local=True):     # 질문이 여러 개면 API 모델이 답한다 (2개일 때 Qwen4 79/90, gpt-6-luna 30/30, 2026-12-29)
+                    res = self._ask_one(text, session_id, today, gate)
             finally:
                 if token:
                     progress.listener.reset(token)
@@ -970,7 +1019,7 @@ class Agent:
                 else:
                     self.web_model = self.web_model or tc.get_model(specs=[web_answer.w.SPEC])
                     said = web_answer.answer(wanted, self.web_model, today)
-                    if fresh and not said["rejected"]:
+                    if fresh and all(r.get("by") == "local" for r in said["rejected"]):
                         answer_cache.keep(f"web:{bank}", wanted["question"], said, day=today.isoformat())
             except Exception as e:                            # 한도 초과 · 모델 고장: 대화에 남기지 않는다
                 error = str(e) if isinstance(e, tc.BudgetExceeded) else f"모델 호출 실패 ({tc.active_model_name()}): {e}. {tc.model_failure_hint()}"
@@ -1027,8 +1076,8 @@ class Agent:
         last = final["messages"][-1] if final.get("messages") else None
         answer = None if final.get("error") else (last.content if isinstance(last, AIMessage) and not last.tool_calls else None)
         confirmed = final.get("confirmed") or {}
-        if (earlier is not None and answer and final.get("model_calls") and not final.get("stop_reason") and not final.get("rejected_replies") and final.get("trace")
-                and all(t["name"] == "search_terms" and t["status"] == "ok" for t in final["trace"])):      # 모델이 약관만 찾아 쓴, 점검에 한 번도 걸리지 않은 답
+        if (earlier is not None and answer and final.get("model_calls") and not final.get("stop_reason") and all(r.get("by") == "local" for r in final.get("rejected_replies") or []) and final.get("trace")
+                and all(t["name"] == "search_terms" and t["status"] == "ok" for t in final["trace"])):      # 모델이 약관만 찾아 쓴 답. 내 모델의 답을 API 모델이 다시 쓴 것은 저장하고, API 모델의 답이 점검에 걸렸던 것은 저장하지 않는다
             answer_cache.keep("terms", question, {"answer": answer, "evidence": final.get("evidence")}, earlier, day)
         return {"answer": answer, "saved_answer": None, "error": final.get("error"), "stop_reason": final.get("stop_reason"),
                 "tool_calls": final.get("tool_calls", 0), "model_calls": final.get("model_calls", 0), "notes_stripped": final.get("notes_stripped", 0), "rejected_replies": final.get("rejected_replies") or [], "trace": final.get("trace", []), "llm": final.get("llm") or [],

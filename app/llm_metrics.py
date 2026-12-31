@@ -33,6 +33,13 @@ class TokenListener(BaseCallbackHandler):
                 call["on_text"](call["text"])
 
 
+def mark_local() -> None:
+    """이 호출에 내가 띄운 모델(app/local_model.py)이 답했다고 적는다."""
+    call = _call.get()
+    if call is not None:
+        call["local"] = True
+
+
 def restart() -> None:
     """다른 모델로 처음부터 다시 부르기 전에, 실패한 호출이 남긴 조각과 글을 버린다. 쓰던 글이 없어졌다는 뜻으로 on_text에 빈 글을 넘긴다."""
     call = _call.get()
@@ -70,7 +77,7 @@ def measured_invoke(model, messages, on_text=None) -> tuple:
         ai = model.invoke(messages)
     finally:
         _call.reset(token)
-    return ai, call_metrics(ai, start, time.perf_counter(), call["arrivals"])
+    return ai, {**call_metrics(ai, start, time.perf_counter(), call["arrivals"]), **({"local": True} if call.get("local") else {})}
 
 
 def summarize(turns: list[list[dict]]) -> dict:

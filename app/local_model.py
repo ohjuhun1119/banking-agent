@@ -13,6 +13,8 @@ import logging
 import os
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from app import llm_metrics
 
@@ -22,6 +24,7 @@ NAME = "qwen4-35b-a3b"
 NOTE = """답은 한글로만 쓰고 한자나 다른 나라 글자를 섞지 않는다.
 되물을 때 날짜나 금액의 예시를 들지 않는다. '예: 2026년 1월 1일'처럼 쓰지 말고 필요한 항목 이름만 적는다.
 도구 결과에 없는 세율, 퍼센트, 기간, 날짜는 쓰지 않는다. 분수를 퍼센트로 바꾸지 않는다."""
+_api_only: ContextVar = ContextVar("api_only", default=False)
 REST = 30.0                   # 초
 SLOW, SLOW_REST = 60.0, 300.0 # 답은 했지만 이보다 오래 걸리면 Mac이 힘든 상태(메모리 부족 · 발열)로 보고 더 오래 쉰다
 CHECK_TIMEOUT = 3.0           # 부르기 전에 켜져 있는지 묻는 시간. 프록시는 Mac이 꺼져 있어도 연결을 받아 주므로 연결 제한만으로는 알 수 없다
@@ -33,6 +36,16 @@ def url() -> str:
     return (os.environ.get("LOCAL_MODEL_URL") or "").strip().rstrip("/")
 
 
+@contextmanager
+def api_only(or_local: bool = False):
+    """이 안에서는 API 모델만 부른다: 내 모델의 답이 점검에 걸려 다시 쓸 때. or_local: 하루 한도가 찼으면 내 모델이 답한다 (질문이 여러 개인 메시지)."""
+    token = _api_only.set("prefer" if or_local else True)
+    try:
+        yield
+    finally:
+        _api_only.reset(token)
+
+
 class LocalFirst:
     """invoke(messages): local을 먼저 부르고 안 되면 api를 부른다. is_up()은 모델이 답할 준비가 됐는지 알려 준다."""
 
@@ -42,7 +55,14 @@ class LocalFirst:
         self.rest_until = 0.0
 
     def invoke(self, messages):
-        if time.monotonic() >= self.rest_until and self.busy.acquire(blocking=False):
+        only = _api_only.get()
+        if only == "prefer":
+            from app.tool_calling import BudgetExceeded
+            try:
+                return self.api.invoke(messages)
+            except BudgetExceeded:
+                only = False
+        if not only and time.monotonic() >= self.rest_until and self.busy.acquire(blocking=False):
             try:
                 if not self.is_up():
                     raise ConnectionError("모델이 준비되지 않았습니다")
@@ -51,6 +71,7 @@ class LocalFirst:
                 if time.monotonic() - start > SLOW:
                     self.rest_until = time.monotonic() + SLOW_REST
                     log.warning("Mac 모델이 느려서 %d초 동안 API를 씁니다", SLOW_REST)
+                llm_metrics.mark_local()
                 return ai
             except Exception as e:                # 어떤 이유든 사용자는 답을 받아야 한다
                 self.rest_until = time.monotonic() + REST

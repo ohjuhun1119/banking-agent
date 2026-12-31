@@ -322,6 +322,7 @@
     function showDraft(on) { steps.hidden = on; draft.hidden = checking.hidden = !on; }
     function step(text, done) {
       written = "";
+      checking.textContent = "내용을 확인하고 있어요";
       showDraft(false);
       if (current && current.text === text) return;
       if (current) {
@@ -340,6 +341,14 @@
     }
     function progress(kind, data) {
       if (kind === "status") { step(data.text, data.done); return; }
+      if (kind === "draft") {                          // 다 쓴 답을 자료와 대조하는 동안 보여 준다
+        written = data.text;
+        draft.textContent = "";
+        rich(draft, written);
+        checking.textContent = data.note;
+        showDraft(true);
+        return;
+      }
       if (kind === "part") {
         rich(finished.appendChild(el("div", "part")), data.text);
         steps.textContent = "";
