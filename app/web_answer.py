@@ -8,6 +8,7 @@ shortcut: 답이 자료와 맞는지 다른 모델이 대조하지 않는다. Qw
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import time
@@ -15,7 +16,7 @@ from datetime import date
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
-from app import bank_rates, progress, usage
+from app import answer_judge, bank_rates, local_model, progress, usage
 from app.answer_check import _ROLE_PLAY, claims_handoff_done, env_secrets, foreign_script, handoff_question, leaks_secret, leaks_system_prompt, tool_syntax
 from app.evidence import calc_intent
 from app.llm_metrics import measured_invoke
@@ -198,6 +199,21 @@ def where(bank: str | None, question: str) -> str:
     return f"\n\n{_GUIDE} {bank} 공식 페이지 {url}" if url else ""
 
 
+NO_MORE = "더 찾지 말고 위에서 찾은 자료만으로 지금 답을 쓴다. 자료에 답이 없으면 찾지 못했다고 쓴다."
+
+
+def _judged(question: str, said: str, sources: list[dict], bank: str) -> str | None:
+    """자료와 어긋나면 그 이유, 대조하지 못했으면 'unchecked'. 답이 번호를 적은 자료를 앞에 둔다."""
+    urls = [c["url"] for c in _cards(said, sources, bank)]
+    material = "\n\n".join(f"[{s['title']} | {s['date']}]\n{s['text']}" for s in sorted(sources, key=lambda s: s["url"] not in urls))
+    progress.check(w.products_line(sources) + said)
+    try:
+        return answer_judge.problem(f"{bank}: {question}", said, material)
+    except Exception as e:
+        logging.getLogger(__name__).warning("답을 자료와 대조하지 못했다: %s", type(e).__name__)
+        return "unchecked"
+
+
 def answer(wanted: dict, model, today: date) -> dict:
     """웹에서 찾아 답한다. 모델 오류와 한도 초과는 그대로 올린다 (부른 쪽이 처리한다).
     {"answer", "evidence", "trace", "llm", "model_calls", "rejected"}"""
@@ -267,10 +283,28 @@ def answer(wanted: dict, model, today: date) -> dict:
     if not sources or not said.strip():                # 자료 없이 쓴 말은 근거가 없으므로 보여 주지 않는다
         return done((LIMIT if no_more else NOT_FOUND.format(bank=bank)) + where(bank, question))
     problem = _problem(said)
+    if llm[-1].get("local"):                           # 내가 띄운 모델의 답: 걸리거나 자료와 다르면 API 모델이 같은 자료로 다시 쓴다
+        why = problem or _judged(question, _clean(said, sources).strip(), sources, bank)
+        if why == "unchecked":                         # 대조하지 못한 답은 보여 주지 않는다 (사용자 결정, 2026-12-29)
+            rejected.append({"problem": why, "chars": len(said), "text": said[:500]})
+            return done(BAD_REPLY + where(bank, question), _cards("", sources, bank))
+        if why:
+            rejected.append({"problem": problem or "mismatch", "detail": "" if problem else why, "chars": len(said), "text": "" if problem == "secret" else said[:500], "by": "local"})
+            progress.report("switch" if problem else "correct")
+            try:
+                with local_model.api_only():
+                    reply = call([SystemMessage(NO_MORE)])
+            except Exception as e:                     # 하루 한도가 찼거나 API가 끊겼다: 걸린 답은 보여 주지 않는다
+                logging.getLogger(__name__).warning("API 모델이 다시 쓰지 못했다: %s", type(e).__name__)
+                rejected[-1].pop("by")
+                return done(BAD_REPLY + where(bank, question), _cards("", sources, bank))
+            said = "" if reply.tool_calls else str(reply.content or "")      # 더 찾겠다는 말은 답이 아니다
+            problem = _problem(said)
     if problem == "language":
         rejected.append({"problem": problem, "chars": len(said), "text": said[:500]})
         progress.report("rewrite")
-        said = str(call([SystemMessage(KOREAN_ONLY)]).content or "")
+        with local_model.api_only():
+            said = str(call([SystemMessage(KOREAN_ONLY)]).content or "")
         problem = _problem(said)
     if problem:
         rejected.append({"problem": problem, "chars": len(said), "text": "" if problem == "secret" else said[:500]})

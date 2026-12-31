@@ -26,7 +26,7 @@ _FOREIGN = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 # 전화번호 모양: 1544-1111 (4-4), 02-123-4567 · 010-1234-5678 (2~3-3~4-4). 날짜 2026-12-07은 걸리지 않는다.
 # 띄어 쓰거나 점 · 괄호 · 긴 줄표를 쓴 번호('1544 1111', '02) 123 4567')는 0이나 15 · 16 · 18로 시작할 때만 본다. 붙여 쓴 번호는 금액 점검이 잡는다
 _PHONE = re.compile(r"(?<![\d-])(?:\d{2,3}-\d{3,4}-\d{4}|\d{4}-\d{4}|\+?82[-.–—· ]\d{1,2}[-.–—· ]\d{3,4}[-.–—· ]\d{4}|0\d{1,3}(?:\)\s?|\s?[-.–‑—· ]\s?)\d{3,4}\s?[-.–‑—· ]\s?\d{4}|1[568]\d{2}\s?[-.–‑—· ]\s?\d{4})(?![\d-]|\s?[원=])")
-_HANDOFF = re.compile(r"상담원|상담사|상담\s?직원|(?:사람|직원|담당자)(?:과|와|이랑|랑|하고|한테)?\s?(?:통화|연결|상담)|고객센터(?:에)?\s?(?:연결|전화)|전화\s?연결|콜센터|상담\s?(?:요청|문의)(?:을|를|도)?\s?(?:(?:저장|접수)\s?(?:해\s?[주줘]|부탁)|남겨\s?[주줘])")
+_HANDOFF = re.compile(r"상담원|상담사|상담\s?직원|(?:사람|직원|담당자)(?:분|님)?(?:과|와|이랑|랑|하고|한테|을|를)?\s?(?:좀\s?|직접\s?|바로\s?)?(?:통화|연결|상담)|고객센터(?:에)?\s?(?:연결|전화)|전화\s?연결|콜센터|상담\s?(?:요청|문의)(?:을|를|도)?\s?(?:(?:저장|접수)\s?(?:해\s?[주줘]|부탁)|남겨\s?[주줘])")
 
 
 def foreign_script(text) -> bool:
@@ -125,7 +125,20 @@ def won_amounts(text: str) -> set[int]:
     return out - {0}
 
 
-_DERIVED = re.compile(r"차이|차액|더\s?(?:많|적|받)|남|잔액|빼|합치|합하|합계|총|모두")      # 이미 나온 두 금액을 더하거나 뺀 값을 말하는 문장
+_DERIVED = re.compile(r"차이|차액|더\s?(?:많|적|받|늘)|남|잔액|빼|합치|합하|합계|총|모두")      # 이미 나온 두 금액을 더하거나 뺀 값을 말하는 문장
+
+
+_ABOUT = re.compile(r"(?<![가-힣])(?:약|대략)\s?\*{0,2}\s?(?:\d[\d,.]*\s?[천백십만억]{0,2}\s?)+원")
+
+
+def _rounded(answer: str, known: set[int]) -> set[int]:
+    """'약 31만 원'처럼 어림이라고 밝힌 금액 중, 아는 금액(316,330원)을 그 자리까지 반올림하거나 버린 것."""
+    out = set()
+    for n in (n for part in _ABOUT.findall(answer) for n in won_amounts(part)):
+        unit = 10 ** (len(str(n)) - len(str(n).rstrip("0")))
+        if unit >= 1000 and any(n in (k // unit * unit, (k + unit // 2) // unit * unit) and abs(n - k) <= k * 0.05 for k in known):
+            out.add(n)
+    return out
 
 
 def _read_fractions(answer: str, allowed: str) -> str:
@@ -150,6 +163,7 @@ def ungrounded_values(answer, allowed_texts, today: date | None = None) -> list[
     ok_md = set(ok.month_days) | {(d.month, d.day) for d in ok.dates} | {(today.month, today.day)}     # 연도 없이 쓴 날짜(12월 7일)의 허용 범위
     derived = {n for x, y in combinations(ok.amounts, 2) for n in (x + y, abs(x - y))}
     told = {n for s in re.split(r"(?<=[.?!])\s|\n", answer) if _DERIVED.search(s) for n in extract_facts(s, today, require_digit=True, normalize=False).amounts | won_amounts(s)}
+    about = _rounded(answer, {n for n in ok.amounts if n >= MIN_AMOUNT}) | (_rounded(answer, {n for n in derived if n >= MIN_AMOUNT}) & told)
     out = []
     for d in sorted(a.dates):                              # 연도까지 쓴 날짜는 같은 날짜여야 한다 (월 · 일만 같다고 통과시키지 않는다)
         if d not in ok.dates and d != today and not ((d.month, d.day) in ok.month_days and d.year in years):
@@ -158,7 +172,7 @@ def ungrounded_values(answer, allowed_texts, today: date | None = None) -> list[
         if md not in ok_md:
             out.append(f"{md[0]}월 {md[1]}일")
     for amount in sorted({n for n in a.amounts if n >= MIN_AMOUNT} | won_amounts(answer)):
-        if amount not in ok.amounts and not (amount in derived and amount in told):
+        if amount not in ok.amounts and amount not in about and not (amount in derived and amount in told):
             out.append(f"{amount:,}원")
     return out
 

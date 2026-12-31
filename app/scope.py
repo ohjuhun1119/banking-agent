@@ -76,20 +76,29 @@ def off_topic(question, awaiting: bool = False, context: bool = False) -> bool:
     return not (FINANCE.search(q) or VALUE.search(q) or terms_topic or greeting)
 
 
-def off_share(answer: str) -> float:
+_COMMON = set("경우 방법 다음 같은 같이 있습 있어 없습 없어 가능 합니 됩니 따라 대한 대해 위해 통해 해당 모든 다른 이를 그리 또는 이후 이전 먼저 바로 직접 필요 사용 이용 확인 하는 하여 해야 때문 경우에 내용 관련 정보 시간 이상 이하 이내".split())      # 어느 글에나 나오는 말은 약관에서 왔다고 볼 수 없다
+
+
+def _quotes(sentence: str, evidence: str) -> bool:
+    """찾은 약관에 있는 말로 쓴 문장인가: 낱말(앞 두 글자)의 60% 이상이 약관에 있다. '압류는 재산의 처분을 금지하는 법원의 조치'에는 예금 낱말이 없다."""
+    words = {w[:2] for w in re.findall(r"[가-힣]{2,}", sentence)} - _COMMON
+    return len(words) >= 3 and sum(w in evidence for w in words) >= len(words) * 0.6
+
+
+def off_share(answer: str, evidence: str = "") -> float:
     """답에서 예금 얘기가 아닌 문장이 차지하는 비율 (글자 수). 못 한다고 거절하는 문장과 아주 짧은 조각은 세지 않는다.
     shortcut: 낱말만 본다. 문장마다 예금 낱말을 넣은 딴소리(예금을 주제로 쓴 시)는 놓친다. 실제로 새면 분류 모델을 붙인다"""
     on = off = 0
     for s in re.split(r"(?<=[.?!！？])\s*(?!\d)|[:：]\s|\n", _SWITCHED_FROM.sub(" ", answer)):
         size = len(re.findall(r"\w", s))
-        if _REPLY_ON_TOPIC.search(s):
+        if _REPLY_ON_TOPIC.search(s) or evidence and _quotes(s, evidence):
             on += size
         elif size >= 5 and not _NEUTRAL.search(s):
             off += size
     return off / (on + off) if off else 0.0
 
 
-def reply_off_topic(question, answer, awaiting: bool = False, context: bool = False) -> bool:
+def reply_off_topic(question, answer, awaiting: bool = False, context: bool = False, evidence: str = "") -> bool:
     """모델의 최종 답에 예금 안내 낱말이 하나도 없거나, 절반 이상이 예금 얘기가 아닌가 (질문이 어떻게 생겼든 마지막에 거르는 장치: 입력 규칙을 우회한 문장도 여기서 걸린다).
     인사 · 감사와, 에이전트가 되물은 직후의 짧은 대답('네', '3.5%')에는 답에 그런 낱말이 없을 수 있어 보지 않는다.
     예금 대화 중의 짧은 이어 묻기('왜요?', '그럼 김치찌개는?')는 비율만 본다: '네, 맞아요'처럼 아주 짧은 답과 거절은 통과한다."""
@@ -101,5 +110,5 @@ def reply_off_topic(question, answer, awaiting: bool = False, context: bool = Fa
     if GREETING.search(q) and len(q) <= GREETING_MAX and not follow_up or awaiting and len(q) <= SHORT_REPLY and REPLY_TOKENS.search(q) and not follow_up:
         return False
     if context and len(q) <= FOLLOW_UP_MAX and follow_up:
-        return off_share(ans) >= OFF_SHARE
-    return not REPLY_SCOPE_WORDS.search(ans) or off_share(ans) >= OFF_SHARE
+        return off_share(ans, evidence) >= OFF_SHARE
+    return not REPLY_SCOPE_WORDS.search(ans) or off_share(ans, evidence) >= OFF_SHARE
