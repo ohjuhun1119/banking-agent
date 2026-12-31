@@ -56,17 +56,23 @@ BASICS = re.compile(rf"{_JOIN}.{{0,20}}{_WHERE_TO}|{_WHERE_TO}.{{0,20}}{_JOIN}|�
 
 
 def with_overview(query: str, **kw) -> dict:
-    """search_terms와 같되, 상품 기본 정보를 묻는 검색에 상품 개요가 빠졌으면 끝에 붙인다."""
+    """search_terms와 같되, 상품 기본 정보를 묻는 검색에 빠진 상품 개요와, 길어서 나뉜 조항의 빠진 조각을 끝에 붙인다."""
     res = search_terms(query, **kw)
-    if res["status"] == "error" or not BASICS.search(query) or any(r["chunk_id"] == OVERVIEW for r in res["results"]):
+    if res["status"] == "error":
         return res
-    got = get_collection().get(ids=[OVERVIEW], include=["documents", "metadatas"])
+    have = [r["chunk_id"] for r in res["results"]]
+    want = [OVERVIEW] if BASICS.search(query) else []
+    # 제17조 · 제21조처럼 나뉜 조항은 한 조각만 읽으면 답이 든 항을 놓친다 (I20)
+    want += [f"{m[1]}{n}" for c in have if (m := re.fullmatch(r"(.+__p)\d+", c)) for n in range(1, 10)]
+    want = [c for c in dict.fromkeys(want) if c not in have]
+    got = get_collection().get(ids=want, include=["documents", "metadatas"]) if want else {"ids": []}
     if not got["ids"]:
         return res
-    meta = got["metadatas"][0]
-    extra = {"rank": len(res["results"]) + 1, "chunk_id": OVERVIEW, "chunk_type": meta.get("chunk_type"), "text": got["documents"][0],
-             "source": {key: meta[key] for key in SOURCE_KEYS if key in meta}}
-    return {**res, "status": "ok", "results": [*res["results"], extra]}
+    found = {c: (doc, meta) for c, doc, meta in zip(got["ids"], got["documents"], got["metadatas"])}
+    extra = [{"rank": n, "chunk_id": c, "chunk_type": found[c][1].get("chunk_type"), "text": found[c][0],
+              "source": {key: found[c][1][key] for key in SOURCE_KEYS if key in found[c][1]}}
+             for n, c in enumerate((c for c in want if c in found), start=len(have) + 1)]
+    return {**res, "status": "ok", "results": [*res["results"], *extra]}
 
 
 def _where(product, chunk_types):

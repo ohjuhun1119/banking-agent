@@ -199,6 +199,16 @@ def test_the_product_overview_is_added_when_the_search_missed_it(monkeypatch, qu
     assert got == (["a", search.OVERVIEW] if wanted else ["a"])
 
 
+def test_the_other_half_of_a_split_clause_comes_along(monkeypatch):
+    stored = {"x__art17__p1": "앞", "x__art17__p2": "뒤"}
+    monkeypatch.setattr(search, "get_collection", lambda: type("C", (), {"get": lambda self, ids, include: {
+        "ids": [i for i in ids if i in stored], "documents": [stored[i] for i in ids if i in stored], "metadatas": [{} for i in ids if i in stored]}})())
+    for hit, added in (("x__art17__p1", ["x__art17__p2"]), ("x__art17__p2", ["x__art17__p1"]), ("x__art3", [])):
+        monkeypatch.setattr(search, "search_terms", lambda q, **kw: {"status": "ok", "query": q, "results": [{"rank": 1, "chunk_id": hit, "text": "t", "source": {}}]})
+        rows = search.with_overview("도장 분실")["results"]
+        assert [r["chunk_id"] for r in rows] == [hit, *added] and [r["rank"] for r in rows] == list(range(1, len(rows) + 1))
+
+
 # API가 모르는 값을 비우게 한 뒤: 가입일은 넣고 만기일을 비우는 일이 있다
 @pytest.mark.parametrize("texts, maturity", [
     (["2026년 11월 1일에 1000만원 1년 만기로 넣었는데 오늘 해지하면 이자 얼마예요?"], "2027-11-01"), (["2026년 11월 1일에 1000만원 6개월짜리로 넣었어요", "오늘 해지하면요?"], "2027-05-01"),
