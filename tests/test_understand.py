@@ -291,3 +291,24 @@ def test_only_a_bank_name_after_rates_shows_that_banks_rates(on):
     plan = where("우리은헹은", memory={"banks": ["KB국민은행"], "kinds": ["savings"], "term": 12}, topic="unclear", banks=["우리은행"])[1]
     assert (plan["banks"], plan["kinds"], plan["term"], plan["ask"]) == (["우리은행"], ["savings"], 12, False)
     assert where("우리은헹은", topic="unclear", banks=["우리은행"])[1]["say"] == u.UNCLEAR
+
+
+def test_a_misspelled_bank_name_alone_is_understood_even_when_the_model_gives_no_bank(on):
+    seen = {"banks": ["KB국민은행"], "kinds": ["savings"], "term": 12}
+    for text, bank in (("우리은헹은", "우리은행"), ("신환은행은요?", "신한은행"), ("카카오뱅쿠는", "카카오뱅크"), ("하나은헹은", "하나은행"), ("하나은행은", "하나은행")):
+        assert where(text, memory=seen, topic="unclear")[1]["banks"] == [bank]
+    for text in ("기억이 안 나요", "그건 좀", "음", "은행은?", "적금 고민", "저축은행은?", "신협은행은?", "다른 은행은?", "지방은행은?", "그 은행은?", "뱅크는?", "이은행은?", "한은행은?"):
+        assert where(text, memory=seen, topic="unclear")[1].get("banks", []) == []
+
+
+def test_hana_call_center_hours_are_looked_up(on):
+    a, reader = on({"topic": "bank", "banks": ["하나은행"], "query": "하나은행 고객센터 상담 시간"}, {"topic": "bank", "banks": ["하나은행"], "query": "하나은행 고객센터 상담 시간"})
+    assert a.ask("하나은행 고객센터 상담 시간 알려줘", "s")["answer"].startswith("하나은행|")
+    assert a.ask("거기 고객센터 상담은 몇 시까지 해요?", "s")["answer"].startswith("하나은행|")
+    assert "저장" in a.ask("상담원 연결하면 수수료가 있나요?", "t")["answer"] and len(reader.seen) == 2
+
+
+def test_hana_named_alone_after_rates_is_rates_even_when_the_model_names_it(on):
+    seen = {"banks": ["KB국민은행"], "kinds": ["savings"], "term": 12}
+    assert where("하나은헹은", memory=seen, topic="unclear", banks=["하나은행"])[1]["banks"] == ["하나은행"]
+    assert where("이자는 어떻게 계산해요?", memory=seen, topic="unclear")[0] == "graph"

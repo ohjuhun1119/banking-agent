@@ -97,6 +97,16 @@ def _said(bank: str, text: str) -> bool:
     return any(SequenceMatcher(None, normalize("NFD", n), normalize("NFD", text[i:i + len(n)])).ratio() >= 0.7 for n in names for i in range(len(text) - len(n) + 1) if text[i:i + len(n)] != n or n not in ("우리", "하나", "제일"))      # 흔한 낱말이기도 한 이름은 위의 규칙만 믿는다
 
 
+def _only_bank(text: str) -> list[str]:
+    """'우리은헹은'처럼 은행 이름 하나만 잘못 적은 말이면 그 은행."""
+    text = re.sub(r"(?:은|는|요|도)+$", "", re.sub(r"[^가-힣]", "", text))
+    if bank_rates._OTHER_FIRMS.search(text) or re.search(r"저축|신협|축협|지방|외국|인터넷|다른|그\s?은행|거래", text):
+        return []                                      # '저축은행은?'은 전북은행과 자모가 비슷하다
+    close = {b: SequenceMatcher(None, normalize("NFD", re.sub(r"[^가-힣]", "", b)), normalize("NFD", text)).ratio() for b in bank_rates.BANKS}
+    best = max(close, key=close.get)
+    return [best] if close[best] >= 0.8 else []
+
+
 def mode() -> str:
     how = (os.environ.get("UNDERSTAND") or "").strip()
     return how if how in ("local", "api") else ""
@@ -181,10 +191,12 @@ def plan(seen: dict, question: str, last: str, memory: dict | None, today: date)
         return "handoff", {}                           # 은행 일이 아니라고 읽었는데 상담원을 말했으면 저장도 거절도 하지 않고 묻는다
     if topic == "other":
         return "off", {}
+    if topic == "unclear" and memory.get("kinds"):     # 금리를 본 뒤의 '전북은행은' · '우리은헹은'. luna는 은행을 비워 두고 모르겠다고 읽을 때가 있다
+        only = [b for b in _only_bank(question) if _said(b, question)]
+        if only or set(banks) - {bank_rates.HANA} and all(_said(b, question) for b in banks):
+            topic, banks, seen = "rates", only or banks, {**seen, "kinds": seen["kinds"] or memory["kinds"], "term": seen["term"] or memory.get("term")}
     if topic == "unclear" and FINANCE.search(question) and not set(banks) - {bank_rates.HANA}:
         return "graph", {}                             # '이자는 어떻게 계산해요?'는 약관이 답한다
-    if topic == "unclear" and banks and memory.get("kinds") and all(_said(b, question) for b in banks):      # 금리를 본 뒤의 '전북은행은' · '우리은헹은'
-        topic, seen = "rates", {**seen, "kinds": seen["kinds"] or memory["kinds"], "term": seen["term"] or memory.get("term")}
     if topic == "unclear":
         return "rates", {"say": UNCLEAR}
     if topic == "chat":
