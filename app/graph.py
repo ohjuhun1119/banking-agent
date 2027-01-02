@@ -923,7 +923,9 @@ class Agent:
             return None
         state = self.graph.get_state({"configurable": {"thread_id": session_id}}).values or {}
         rate = state.get("rate") or {}
-        bank = set(bank_rates.find_banks(question) or rate.get("banks") or [(rate.get("web") or {}).get("bank")]) - {bank_rates.HANA, None}
+        bank = set(bank_rates.find_banks(question) or rate.get("banks") or [(rate.get("web") or {}).get("bank")]) - {None}
+        if not re.search(r"(?:고객|콜)\s?센터|영업점|지점|창구", question):
+            bank -= {bank_rates.HANA}                     # '상담 비용이 있나요?'는 정해 둔 안내로, '하나은행 고객센터 상담 시간'은 공식 자료로 답한다
         if handoff_question(question) and (re.search(r"상담[원사]", question) or not bank and not out_of_scope(question)):      # '부산은행 고객센터 상담 시간'은 그 은행의 일이다
             return None
         before = list(state.get("messages", []))
