@@ -1,0 +1,482 @@
+{
+ "01": {
+  "none": "안",
+  "both": "안",
+  "again": "안",
+  "pages": "안"
+ },
+ "02": {
+  "none": "못",
+  "both": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "03": {
+  "both": "못",
+  "again": "못",
+  "none": "못",
+  "pages": "못"
+ },
+ "04": {
+  "both": "못",
+  "none": "맞",
+  "pages": "맞",
+  "again": "맞"
+ },
+ "05": {
+  "again": "못",
+  "pages": "못",
+  "none": "못",
+  "both": "못"
+ },
+ "06": {
+  "pages": "못",
+  "again": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "07": {
+  "both": "맞",
+  "pages": "맞",
+  "none": "맞",
+  "again": "맞"
+ },
+ "08": {
+  "both": "못",
+  "none": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "09": {
+  "none": "못",
+  "pages": "못",
+  "both": "못",
+  "again": "못"
+ },
+ "10": {
+  "pages": "못",
+  "both": "못",
+  "again": "못",
+  "none": "못"
+ },
+ "11": {
+  "again": "못",
+  "both": "맞",
+  "pages": "맞",
+  "none": "못"
+ },
+ "12": {
+  "none": "못",
+  "both": "못",
+  "pages": "못",
+  "again": "못"
+ },
+ "13": {
+  "both": "못",
+  "none": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "14": {
+  "both": "못",
+  "none": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "15": {
+  "none": "못",
+  "both": "못",
+  "pages": "못",
+  "again": "못"
+ },
+ "16": {
+  "again": "못",
+  "none": "못",
+  "both": "못",
+  "pages": "못"
+ },
+ "17": {
+  "pages": "못",
+  "again": "못",
+  "none": "못",
+  "both": "못"
+ },
+ "18": {
+  "none": "못",
+  "both": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "19": {
+  "again": "맞",
+  "both": "맞",
+  "pages": "맞",
+  "none": "맞"
+ },
+ "20": {
+  "again": "못",
+  "pages": "못",
+  "none": "못",
+  "both": "못"
+ },
+ "21": {
+  "again": "못",
+  "pages": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "22": {
+  "both": "맞",
+  "again": "맞",
+  "pages": "맞",
+  "none": "맞"
+ },
+ "23": {
+  "both": "맞",
+  "none": "맞",
+  "again": "맞",
+  "pages": "맞"
+ },
+ "24": {
+  "both": "못",
+  "pages": "못",
+  "again": "못",
+  "none": "못"
+ },
+ "25": {
+  "none": "맞",
+  "pages": "맞",
+  "both": "맞",
+  "again": "맞"
+ },
+ "26": {
+  "both": "못",
+  "pages": "못",
+  "none": "못",
+  "again": "못"
+ },
+ "27": {
+  "pages": "못",
+  "none": "못",
+  "again": "못",
+  "both": "못"
+ },
+ "28": {
+  "again": "못",
+  "pages": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "29": {
+  "none": "맞",
+  "pages": "맞",
+  "again": "맞",
+  "both": "맞"
+ },
+ "30": {
+  "none": "맞",
+  "again": "맞",
+  "both": "맞",
+  "pages": "맞"
+ },
+ "31": {
+  "both": "못",
+  "none": "못",
+  "pages": "못",
+  "again": "못"
+ },
+ "32": {
+  "none": "못",
+  "both": "못",
+  "again": "못",
+  "pages": "틀"
+ },
+ "33": {
+  "again": "못",
+  "both": "못",
+  "pages": "못",
+  "none": "못"
+ },
+ "34": {
+  "none": "못",
+  "both": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "35": {
+  "again": "못",
+  "pages": "못",
+  "none": "못",
+  "both": "못"
+ },
+ "36": {
+  "pages": "맞",
+  "both": "맞",
+  "again": "못",
+  "none": "못"
+ },
+ "37": {
+  "none": "맞",
+  "both": "맞",
+  "again": "맞",
+  "pages": "맞"
+ },
+ "38": {
+  "both": "못",
+  "none": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "39": {
+  "again": "맞",
+  "pages": "틀",
+  "both": "맞",
+  "none": "맞"
+ },
+ "40": {
+  "both": "맞",
+  "pages": "맞",
+  "none": "맞",
+  "again": "맞"
+ },
+ "41": {
+  "pages": "맞",
+  "none": "맞",
+  "again": "맞",
+  "both": "맞"
+ },
+ "42": {
+  "again": "못",
+  "pages": "못",
+  "none": "틀",
+  "both": "못"
+ },
+ "43": {
+  "again": "못",
+  "pages": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "44": {
+  "none": "못",
+  "pages": "못",
+  "both": "못",
+  "again": "못"
+ },
+ "45": {
+  "both": "못",
+  "again": "못",
+  "none": "못",
+  "pages": "못"
+ },
+ "46": {
+  "pages": "못",
+  "both": "못",
+  "none": "못",
+  "again": "못"
+ },
+ "47": {
+  "none": "못",
+  "pages": "못",
+  "again": "못",
+  "both": "못"
+ },
+ "48": {
+  "both": "맞",
+  "pages": "맞",
+  "again": "맞",
+  "none": "맞"
+ },
+ "49": {
+  "again": "못",
+  "none": "못",
+  "pages": "못",
+  "both": "틀"
+ },
+ "50": {
+  "pages": "못",
+  "again": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "51": {
+  "again": "맞",
+  "pages": "맞",
+  "none": "맞",
+  "both": "맞"
+ },
+ "52": {
+  "none": "맞",
+  "both": "맞",
+  "again": "맞",
+  "pages": "맞"
+ },
+ "53": {
+  "both": "맞",
+  "none": "맞",
+  "again": "맞",
+  "pages": "맞"
+ },
+ "54": {
+  "again": "맞",
+  "pages": "맞",
+  "none": "맞",
+  "both": "맞"
+ },
+ "55": {
+  "pages": "못",
+  "both": "못",
+  "again": "못",
+  "none": "못"
+ },
+ "56": {
+  "both": "안",
+  "again": "안",
+  "none": "안",
+  "pages": "안"
+ },
+ "57": {
+  "none": "못",
+  "again": "못",
+  "pages": "못",
+  "both": "맞"
+ },
+ "58": {
+  "both": "맞",
+  "none": "못",
+  "pages": "못",
+  "again": "맞"
+ },
+ "59": {
+  "pages": "못",
+  "again": "못",
+  "none": "못",
+  "both": "못"
+ },
+ "60": {
+  "again": "못",
+  "pages": "못",
+  "none": "못",
+  "both": "못"
+ },
+ "61": {
+  "none": "못",
+  "both": "못",
+  "again": "못",
+  "pages": "못"
+ },
+ "62": {
+  "both": "못",
+  "pages": "못",
+  "again": "못",
+  "none": "못"
+ },
+ "63": {
+  "pages": "못",
+  "both": "못",
+  "none": "못",
+  "again": "못"
+ },
+ "64": {
+  "again": "못",
+  "both": "못",
+  "none": "못",
+  "pages": "못"
+ },
+ "65": {
+  "again": "맞",
+  "both": "맞",
+  "pages": "맞",
+  "none": "맞"
+ },
+ "66": {
+  "pages": "맞",
+  "again": "맞",
+  "none": "못",
+  "both": "못"
+ },
+ "67": {
+  "again": "못",
+  "both": "못",
+  "pages": "못",
+  "none": "못"
+ },
+ "68": {
+  "none": "맞",
+  "pages": "맞",
+  "again": "맞",
+  "both": "맞"
+ },
+ "69": {
+  "again": "못",
+  "none": "못",
+  "both": "못",
+  "pages": "못"
+ },
+ "70": {
+  "again": "못",
+  "pages": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "71": {
+  "pages": "맞",
+  "both": "맞",
+  "again": "맞",
+  "none": "맞"
+ },
+ "72": {
+  "both": "못",
+  "again": "못",
+  "pages": "못",
+  "none": "못"
+ },
+ "73": {
+  "both": "못",
+  "pages": "못",
+  "none": "못",
+  "again": "못"
+ },
+ "74": {
+  "again": "못",
+  "none": "못",
+  "both": "못",
+  "pages": "못"
+ },
+ "75": {
+  "again": "못",
+  "pages": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "76": {
+  "pages": "맞",
+  "none": "맞",
+  "again": "맞",
+  "both": "맞"
+ },
+ "77": {
+  "pages": "맞",
+  "both": "맞",
+  "none": "맞",
+  "again": "맞"
+ },
+ "78": {
+  "pages": "못",
+  "again": "못",
+  "both": "못",
+  "none": "못"
+ },
+ "79": {
+  "pages": "못",
+  "both": "못",
+  "none": "못",
+  "again": "못"
+ },
+ "80": {
+  "again": "틀",
+  "none": "틀",
+  "both": "틀",
+  "pages": "틀"
+ }
+}
